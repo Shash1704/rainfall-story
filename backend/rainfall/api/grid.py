@@ -39,7 +39,7 @@ class Layer:
 def encode(layer: Layer) -> bytes:
     v = layer.values.astype(np.float64)
     finite = np.isfinite(v)
-    vmax = float(np.nanmax(np.abs(v))) if finite.any() else 1.0
+    vmax = float(np.max(np.abs(v[finite]))) if finite.any() else 1.0
     scale = max(vmax / 32000.0, 1e-6)
     q = np.where(finite, np.round(v / scale), NODATA).astype("<i2")
     nlat, nlon = v.shape
@@ -73,7 +73,8 @@ def season_departure(source: str, year: int, season: str = "JJAS") -> Layer:
     if not store.MONTHLY_SOURCES.get(source, {}).get("cell"):
         raise store.SourceUnavailableError(source, "not available per 0.25° cell")
     t, nrm = _season_total(source, year, season)
-    dep = (100 * (t - nrm.mean) / nrm.mean).where(store.land_mask()).values
+    # cells with (almost) no normal season rain give meaningless percentages
+    dep = (100 * (t - nrm.mean) / nrm.mean).where(store.land_mask() & (nrm.mean > 1.0)).values
     prov = bool(source == "imd" and year >= 2026)
     return _imd_layer(dep, {"var": "season_departure_pct", "units": "% of normal",
                             "source": source, "season": season, "year": year,
@@ -157,3 +158,17 @@ def gpcp_global_departure(month: str | None = None, year: int | None = None,
                  {"var": "departure_pct", "units": "% of normal", "source": "gpcp",
                   "resolution": "2.5°", **label,
                   "method": "100 x (total - 1991–2020 mean) / mean; blank where normal < 10 mm"})
+
+
+def gpcp_precip(month: str) -> Layer:
+    """Absolute GPCP monthly precipitation (mm/day): the globe's 'rain clouds' layer."""
+    ds = store.open_zarr("gpcp_global_monthly.zarr")
+    t = pd.Timestamp(month + "-01")
+    if t not in pd.DatetimeIndex(ds.time.values):
+        raise store.SourceUnavailableError("gpcp", f"{month} not available")
+    v = ds["pr"].sel(time=t)
+    lat, lon = ds.lat.values, ds.lon.values
+    return Layer(v.values, float(lat[0]), float(lon[0]), float(lat[1] - lat[0]),
+                 float(lon[1] - lon[0]),
+                 {"var": "pr", "units": "mm/day", "source": "gpcp", "month": month,
+                  "resolution": "2.5°", "method": "GPCP v2.3 monthly mean precipitation rate"})

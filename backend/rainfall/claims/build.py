@@ -405,10 +405,10 @@ def extremes_trend(region_id: str) -> Built | None:
               "heavy_slope": _rnd(rh.slope * 10, 2), "heavy_p": _rnd(rh.p_value, 3),
               "rx1_slope": _rnd(rr.slope * 10, 2), "rx1_p": _rnd(rr.p_value, 3),
               "heavy_threshold": 20, "wet_threshold": 1}
-    tmpl = ("Since {start_year}, {region} averages {wet_slope} rainy days (≥ {wet_threshold} "
-            "mm) per decade (p {wet_p_text}) but {heavy_slope} heavy-rain days (≥ "
-            "{heavy_threshold} mm) per decade (p {heavy_p_text}); the wettest day of the year "
-            "changed by {rx1_slope} mm per decade (p {rx1_p_text}).")
+    tmpl = ("Since {start_year}, the number of rainy days (≥ {wet_threshold} mm) a year over "
+            "{region} has changed by {wet_slope} per decade (p {wet_p_text}) and heavy-rain days "
+            "(≥ {heavy_threshold} mm) by {heavy_slope} per decade (p {heavy_p_text}); the "
+            "wettest day of the year changed by {rx1_slope} mm per decade (p {rx1_p_text}).")
     sig = [r for r in (rw, rh, rr) if r.significant]
     c = _finish(
         "extremes_trend", region_id, {"start": EXT_START, "end": 2025}, ["imd"],

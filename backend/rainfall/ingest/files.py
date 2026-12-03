@@ -50,6 +50,10 @@ GHCN_STATIONS = RemoteFile("ghcn", "GHCN-Daily station list", "v3 (ghcnd-station
 GHCN_INVENTORY = RemoteFile("ghcn", "GHCN-Daily inventory", "ghcnd-inventory.txt",
                             "https://www.ncei.noaa.gov/pub/data/ghcn/daily/ghcnd-inventory.txt",
                             "raw/ghcn/ghcnd-inventory.txt")
+NE_HYP_RELIEF = RemoteFile(
+    "naturalearth", "Natural Earth Cross-Blended Hypsometric Tints with Shaded Relief and Water",
+    "1:50m (HYP_50M_SR_W)", "https://naciscdn.org/naturalearth/50m/raster/HYP_50M_SR_W.zip",
+    "raw/basemap/HYP_50M_SR_W.zip", "Globe basemap only (no data values are read from it).")
 GHCN_ACCESS = "https://www.ncei.noaa.gov/data/global-historical-climatology-network-daily/access/"
 
 

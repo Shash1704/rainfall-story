@@ -24,3 +24,7 @@ out/
 
 # os
 .DS_Store
+
+# local tool config
+.claude/
+frontend/AGENTS.md

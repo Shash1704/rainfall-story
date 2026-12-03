@@ -73,7 +73,7 @@ def dumps(o: Any) -> bytes:
 
 def jresp(o: Any, status: int = 200) -> Response:
     return Response(dumps(o), status_code=status, media_type="application/json",
-                    headers={"Cache-Control": "public, max-age=300"} if status == 200 else None)
+                    headers={"Cache-Control": "public, max-age=60"} if status == 200 else None)
 
 
 @app.exception_handler(store.SourceUnavailableError)
@@ -107,7 +107,7 @@ async def cached(route: str, params: dict[str, Any], produce: Callable[[], bytes
 
         hit = await anyio.to_thread.run_sync(produce)
         await cache.set(k, hit)
-    return Response(hit, media_type=media, headers={"Cache-Control": "public, max-age=300",
+    return Response(hit, media_type=media, headers={"Cache-Control": "public, max-age=60",
                                                     "X-Data-Version": data_version()})
 
 
@@ -382,10 +382,89 @@ def _heatgrid(rid: str, source: str, start: int) -> bytes:
                                            "month) / mean; blank where the normal is under 5 mm"}})
 
 
+def _month_table(month: str) -> bytes:
+    t = pd.Timestamp(month + "-01")
+    ds = store.region_monthly()
+    if t not in pd.DatetimeIndex(ds.time.values):
+        raise store.SourceUnavailableError("region_monthly", f"{month} not available")
+    tot = ds["pr_total"]
+    base = tot.sel(time=slice(f"{BASE[0]}", f"{BASE[1]}-12"))
+    clim = base.where(base.time.dt.month == t.month, drop=True).mean("time")
+    cur = tot.sel(time=t)
+    names = {r["id"]: r["name"] for r in store.regions()}
+    rows = []
+    for rid in ds.region.values:
+        row: dict[str, Any] = {"region_id": str(rid), "name": names.get(str(rid), str(rid))}
+        for s in ds.source.values:
+            v = float(cur.sel(source=s, region=rid))
+            n = float(clim.sel(source=s, region=rid))
+            ok = math.isfinite(v)
+            row[str(s)] = {"total_mm": v if ok else None,
+                           "departure_pct": 100 * (v - n) / n if ok and n > 5 else None}
+        rows.append(row)
+    return dumps({"month": month, "provisional": bool(ds["provisional"].sel(time=t)),
+                  "sources": [str(s) for s in ds.source.values], "rows": rows,
+                  "provenance": {"sources": _src_prov([str(s) for s in ds.source.values]),
+                                 "method": "region-mean monthly total; departure vs 1991–2020 "
+                                           "mean of the same month; blank where normal < 5 mm"}})
+
+
+@app.get("/api/month-table")
+async def month_table(month: str) -> Response:
+    return await cached("monthtable", {"month": month}, lambda: _month_table(month))
+
+
 @app.get("/api/heatgrid/{rid}")
 async def heatgrid(rid: str, source: str = "imd", start: int = 1951) -> Response:
     return await cached("heatgrid", {"rid": rid, "source": source, "start": start},
                         lambda: _heatgrid(rid, source, start))
+
+
+def _daily(rid: str, year: int) -> bytes:
+    _region_or_404(rid)
+    import xarray as xr
+
+    if year < CURRENT_YEAR:
+        raise HTTPException(400, f"daily series is served for {CURRENT_YEAR} only")
+    d = store.open_zarr("imd_2026_daily.zarr")["pr"].load()
+    m = store.mask(rid).values
+    w = store.weights().values
+    x = d.values[:, m]
+    ok = np.isfinite(x).all(axis=1)
+    ww = w[m] / w[m].sum()
+    vals = np.where(ok, np.nan_to_num(x) @ ww, np.nan)
+    t = pd.DatetimeIndex(d.time.values)
+    # daily normal: 1991–2020 mean for each calendar day, then a centred 15-day running mean
+    arch = xr.open_dataset(store.derived_dir() / "region_daily_imd.nc")["pr"].sel(region=rid)
+    a = arch.sel(time=slice(f"{BASE[0]}", f"{BASE[1]}")).to_series()
+    a = a[~((a.index.month == 2) & (a.index.day == 29))]
+    clim = a.groupby([a.index.month, a.index.day]).mean()
+    ext = pd.concat([clim.iloc[-7:], clim, clim.iloc[:7]])
+    sm = ext.rolling(15, center=True).mean().iloc[7:-7]
+    normal = [float(sm.loc[(dd.month, min(dd.day, 28) if dd.month == 2 else dd.day)])
+              for dd in t]
+    return dumps({"region_id": rid, "dates": [dd.strftime("%Y-%m-%d") for dd in t],
+                  "pr_mm": vals.round(2).tolist(), "normal_mm": np.round(normal, 2).tolist(),
+                  "provisional": True,
+                  "provenance": {
+                      "sources": _src_prov(["imd"]),
+                      "method": "area-weighted region mean of IMD real-time daily grids "
+                                "(provisional); normal = 1991–2020 mean for each calendar day "
+                                "from the IMD archive, centred 15-day running mean",
+                      "extent": {"region_id": rid, "time": [t.min().strftime("%Y-%m-%d"),
+                                                           t.max().strftime("%Y-%m-%d")]}}})
+
+
+@app.get("/api/daily/{rid}")
+async def daily(rid: str, year: int = CURRENT_YEAR) -> Response:
+    return await cached("daily", {"rid": rid, "year": year}, lambda: _daily(rid, year))
+
+
+@app.get("/api/boundaries")
+async def boundaries_q() -> Response:
+    from rainfall import boundaries
+
+    return await cached("boundaries", {}, boundaries.geojson, "application/geo+json")
 
 
 # ------------------------------------------------------------------ grids
@@ -396,6 +475,7 @@ LAYERS: dict[str, Callable[..., grid.Layer]] = {
         grid.month_departure(source, month),
     "consensus": lambda year=CURRENT_YEAR, season="JJAS", **_:
         grid.consensus_layer(int(year), season),
+    "gpcp_precip": lambda month=f"{CURRENT_YEAR}-07", **_: grid.gpcp_precip(month),
     "gpcp_departure": lambda month=None, year=CURRENT_YEAR, season="JJAS", **_:
         grid.gpcp_global_departure(month, None if month else int(year), season),
 }

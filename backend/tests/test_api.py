@@ -101,3 +101,23 @@ def test_categories_boundaries() -> None:
     assert categories.classify(60)["code"] == "LE"
     assert categories.classify(-100)["code"] == "NR"
     assert categories.classify(None)["code"] == "ND"
+
+
+def test_encode_ignores_non_finite() -> None:
+    lay = grid.Layer(np.array([[1.0, np.inf], [np.nan, -2.0]]), 0, 0, 1, 1, {})
+    v = grid.decode(grid.encode(lay))
+    assert np.isnan(v[0, 1]) and np.isnan(v[1, 0])
+    assert abs(v[0, 0] - 1.0) < 1e-3 and abs(v[1, 1] + 2.0) < 1e-3
+
+
+def test_month_table_matches_region_series(client: TestClient) -> None:
+    import pandas as pd
+
+    from rainfall import store
+
+    t = client.get("/api/month-table", params={"month": "2025-07"}).json()
+    row = next(r for r in t["rows"] if r["region_id"] == "india")
+    ds = store.region_monthly()
+    want = float(ds["pr_total"].sel(source="imd", region="india", time=pd.Timestamp("2025-07-01")))
+    assert abs(row["imd"]["total_mm"] - want) < 1e-6
+    assert client.get("/api/month-table", params={"month": "1850-07"}).status_code == 503

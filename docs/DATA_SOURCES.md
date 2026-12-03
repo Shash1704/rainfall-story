@@ -129,6 +129,8 @@ Nothing in this file is served to users. Ingestion modules write their own per-f
 - Verified: `https://naciscdn.org/naturalearth/10m/cultural/ne_10m_admin_0_countries.zip` (4.9 MB) and `…/ne_10m_admin_1_states_provinces.zip` (14.9 MB).
 - **India point-of-view variant (verified):** `…/ne_10m_admin_0_countries_ind.zip` (4.9 MB). We use it so India's borders follow India's official depiction.
 - Terms (verified): "All versions of Natural Earth raster + vector map data … are in the public domain."
+- **Globe basemap (verified 2026-12-03):** `https://naciscdn.org/naturalearth/50m/raster/HYP_50M_SR_W.zip` ("Cross-Blended Hypsometric Tints with Shaded Relief and Water", 1:50m, 102,197,904 B, sha256 `57d89405…527a`, Last-Modified 2021-09-08). `rainfall.basemap` re-tints it (pale water, muted land) into `frontend/public/textures/earth_{4k,2k}.jpg`. It is decoration only: no value is read from it. It replaces Blue Marble (§11) because its pastel relief matches the design reference; ETOPO (§12) is not needed.
+- Simplified state/country outlines for the flat map: `rainfall.boundaries` simplifies the India-POV admin-0 and admin-1 layers (tolerance 0.02°) into `data/derived/boundaries.geojson`.
 - **GADM: not used.** GADM's licence (verified) says: "Redistribution or commercial use is not allowed without prior permission."
 
 ## 11. NASA Blue Marble Next Generation (topography + bathymetry) ✅
@@ -140,6 +142,10 @@ Nothing in this file is served to users. Ingestion modules write their own per-f
 ## 12. NOAA ETOPO 2022 🟡
 
 - Product page reachable: https://www.ncei.noaa.gov/products/etopo-global-relief-model. We will pick a coarse (60 arc-second or coarser) GeoTIFF for the globe's displacement map in M6.
+
+### "Rain clouds" globe layer (decided 2026-12-03)
+
+The globe's cloud layer is real GPCP v2.3 monthly precipitation (mm/day; white alpha rises from 3 to 15 mm/day), not a cloud photograph. The NASA cloud-texture URLs we tried did not respond and shadedrelief.com returned 403, and a picture of clouds would suggest data we do not show.
 
 ## 13. Font: Gantari ✅
 
