@@ -295,8 +295,11 @@ def _cmp(grid: np.ndarray, station: np.ndarray) -> dict[str, float]:
 
 
 def run_all() -> None:
+    from rainfall import boundaries
     from rainfall.harmonise import extra
 
+    log.info("boundaries (simplified GeoJSON for the flat map)")
+    boundaries.build()
     log.info("regions")
     extra.build_regions()
     store.regions_ds.cache_clear()

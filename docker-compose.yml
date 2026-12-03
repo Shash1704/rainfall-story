@@ -1,0 +1,48 @@
+# Clean clone:
+#   cp .env.example .env
+#   docker compose run --rm pipeline     # download + precompute (hours, several GB, needs network)
+#   docker compose up                    # http://localhost:3000
+# ./data is bind-mounted, so the native setup and Docker share the same data.
+services:
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+
+  api:
+    build: { context: ., dockerfile: backend/Dockerfile }
+    env_file: .env
+    environment:
+      REDIS_URL: redis://redis:6379/0
+      RAINFALL_DATA_DIR: /app/data
+    volumes: ["./data:/app/data", "./docs:/app/docs"]
+    ports: ["8000:8000"]
+    depends_on: [redis]
+
+  worker:
+    build: { context: ., dockerfile: backend/Dockerfile }
+    env_file: .env
+    environment:
+      REDIS_URL: redis://redis:6379/0
+      RAINFALL_DATA_DIR: /app/data
+    volumes: ["./data:/app/data"]
+    command: ["arq", "rainfall.api.worker.WorkerSettings"]
+    depends_on: [redis]
+
+  web:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      args: { RAINFALL_API_URL: "http://api:8000" }
+    environment:
+      RAINFALL_API_URL: http://api:8000
+    ports: ["3000:3000"]
+    depends_on: [api]
+
+  pipeline:
+    build: { context: ., dockerfile: backend/Dockerfile }
+    env_file: .env
+    environment:
+      RAINFALL_DATA_DIR: /app/data
+    volumes: ["./data:/app/data", "./docs:/app/docs", "./frontend/public:/app/frontend/public"]
+    command: ["sh", "bin/build_all.sh"]
+    profiles: ["pipeline"]

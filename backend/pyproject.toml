@@ -23,6 +23,7 @@ dependencies = [
   "pyogrio>=0.10",
   "pillow>=11.0",
   "pypdf>=5.0",
+  "netcdf4>=1.7",
 ]
 
 [project.optional-dependencies]

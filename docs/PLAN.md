@@ -1,6 +1,6 @@
 # PLAN — Climate & Rainfall Pattern Analysis with Visual Storytelling
 
-Status: **Milestone 1 — awaiting approval.** No app code has been written yet.
+Status: **M1–M10 complete (2026-12-03).** See the README for running the app, and `docs/VALIDATION.md` and `docs/LIGHTHOUSE.md` for results. This plan is kept as it was approved; the cut list (§8) dropped ERA5 (MERRA-2 via NASA POWER is the reanalysis source) and IMERG.
 Companion: [`DATA_SOURCES.md`](DATA_SOURCES.md) records every endpoint, verified on 2026-12-03.
 
 ---

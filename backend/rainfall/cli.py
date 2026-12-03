@@ -41,6 +41,8 @@ def main(argv: list[str] | None = None) -> int:
 
     sub.add_parser("ingest-extra", help="indices, boundaries, GPCP, MERRA-2, IMD 2026, GHCN")
 
+    sub.add_parser("basemap", help="rebuild the globe textures from Natural Earth relief")
+
     sub.add_parser("validate", help="compare with IMD's published all-India figures")
 
     v = sub.add_parser("verify", help="re-check checksums of all raw files in the manifests")
@@ -104,6 +106,12 @@ def main(argv: list[str] | None = None) -> int:
         while d <= end:
             imd.download_realtime_day(d)
             d += timedelta(days=1)
+    elif a.cmd == "basemap":
+        from rainfall import basemap
+        from rainfall.ingest import files as f
+
+        f.ensure(f.NE_HYP_RELIEF)
+        print("wrote", ", ".join(str(x) for x in basemap.build()))
     elif a.cmd == "validate":
         from rainfall import validate
 
