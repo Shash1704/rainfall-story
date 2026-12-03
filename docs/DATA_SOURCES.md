@@ -147,13 +147,24 @@ Nothing in this file is served to users. Ingestion modules write their own per-f
 
 ---
 
-## Rainfall category definitions (needed for the status-bar card) — **to confirm before use**
+## Rainfall category definitions (status-bar card): confirmed 2026-12-03
 
-The brief asks for four classes: *Deficient / Below normal / Normal / Excess*. IMD uses **different schemes at different scales**, and we have not yet confirmed them from a primary IMD document. Nothing below appears in the UI until it is confirmed and cited:
-- All-India seasonal (IMD forecast categories): Deficient / Below normal / Normal / Above normal / Excess, as % of LPA.
-- Subdivision and district seasonal departures: Large excess / Excess / Normal / Deficient / Large deficient / No rain.
+IMD's scheme for state, subdivision and district rainfall departures from the long-period average, as published in IMD's rainfall-distribution maps:
 
-**Proposal:** use IMD's subdivision and district scheme for gridded and regional cards (it is the one that applies to sub-national areas), and show however many classes IMD actually defines rather than forcing four. Thresholds will be cited from an IMD glossary or end-of-season report in M6.
+| Category | Departure from normal |
+|---|---|
+| Large Excess (LE) | ≥ +60% |
+| Excess (E) | +20% to +59% |
+| Normal (N) | −19% to +19% |
+| Deficient (D) | −20% to −59% |
+| Large Deficient (LD) | −60% to −99% |
+| No Rain (NR) | −100% |
+| Not available (ND) | no data |
+
+- Primary source: IMD, *State-wise rainfall distribution* map legend: https://mausam.imd.gov.in/Rainfall/STATE_RAINFALL_DISTRIBUTION_COUNTRY_INDIA_cd.pdf
+- The same thresholds appear in ICAR-CRIDA weekly and daily rainfall reports that reproduce IMD data, for example https://icar-crida.res.in/season_c/Jun_2025/23-June-2025.pdf and https://icar-crida.res.in/season_c/Sep_2025/Daily_Rainfall_report_10-Sept-2025.pdf, and in a Ministry of Earth Sciences parliamentary reply (https://www.moes.gov.in/sites/default/files/RS-English-165-03082021.pdf).
+- **How we apply it.** The departure is rounded to the nearest whole percent, as IMD reports it, before classifying. **Our normal is the 1991–2020 mean of the IMD gridded archive**, which is not IMD's official LPA for every unit. The card says "IMD category scheme applied to our 1991–2020 normal", not "IMD's official category".
+- The brief asked for four classes. We show IMD's six (plus ND) rather than invent a four-class split, and the UI groups LE+E and D+LD into colour families.
 
 ---
 

@@ -36,8 +36,16 @@ def main(argv: list[str] | None = None) -> int:
     h.add_argument("--start", required=True)
     h.add_argument("--end", required=True)
 
+    pc = sub.add_parser("precompute", help="build derived products, claims and stories")
+    pc.add_argument("--only", choices=["pipeline", "claims"], default=None)
+
+    sub.add_parser("ingest-extra", help="indices, boundaries, GPCP, MERRA-2, IMD 2026, GHCN")
+
     v = sub.add_parser("verify", help="re-check checksums of all raw files in the manifests")
-    v.add_argument("source", choices=["imd", "chirps_v3"])
+    v.add_argument(
+        "source", choices=["imd", "chirps_v3", "merra2_power", "oni", "dmi", "gpcp", "ghcn",
+                           "naturalearth"]
+    )
 
     a = p.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
@@ -72,6 +80,28 @@ def main(argv: list[str] | None = None) -> int:
         from rainfall.harmonise import build
 
         print(f"wrote {build.build_chirps_monthly(_months(a.start, a.end))}")
+    elif a.cmd == "precompute":
+        if a.only in (None, "pipeline"):
+            from rainfall import pipeline
+
+            pipeline.run_all()
+        if a.only in (None, "claims"):
+            from rainfall.claims import build as claims_build
+
+            n = claims_build.run_all()
+            print(f"claims + stories built: {n}")
+    elif a.cmd == "ingest-extra":
+        from datetime import date, timedelta
+
+        from rainfall.ingest import files, imd, power
+
+        files.fetch_all(stations=True)
+        power.fetch_region((66.0, 6.0, 101.0, 39.0), 1981, 2025)
+        start, end = date(2026, 1, 1), date.today() - timedelta(days=2)
+        d = start
+        while d <= end:
+            imd.download_realtime_day(d)
+            d += timedelta(days=1)
     elif a.cmd == "verify":
         entries = provenance.load(a.source)
         bad = [k for k, e in entries.items() if not provenance.verify(e, config.DATA_DIR)]

@@ -13,10 +13,19 @@ dependencies = [
   "rasterio>=1.4",
   "requests>=2.32",
   "pydantic>=2.9",
+  "duckdb>=1.1",
+  "fastapi>=0.115",
+  "uvicorn[standard]>=0.32",
+  "redis>=5.0",
+  "arq>=0.26",
+  "geopandas>=1.0",
+  "shapely>=2.0",
+  "pyogrio>=0.10",
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "mypy>=1.13", "ruff>=0.8", "types-requests"]
+dev = ["pytest>=8", "mypy>=1.13", "ruff>=0.8", "types-requests", "httpx>=0.27",
+       "pymannkendall>=1.4", "climate-indices>=2.0", "lmoments3>=1.0"]
 
 [project.scripts]
 rainfall = "rainfall.cli:main"
@@ -40,8 +49,16 @@ target-version = "py312"
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "N", "SIM", "NPY"]
 
+[tool.ruff.lint.per-file-ignores]
+"rainfall/claims/reproduce_template.py" = ["N812", "E501", "B905"]
+
 [tool.mypy]
 python_version = "3.12"
 strict = true
 ignore_missing_imports = true
 plugins = ["pydantic.mypy"]
+
+# Shipped inside reproduce bundles as a standalone, dependency-light script.
+[[tool.mypy.overrides]]
+module = "rainfall.claims.reproduce_template"
+ignore_errors = true
