@@ -249,7 +249,7 @@ export default function Dashboard() {
         </div>
 
         {/* centre: legend above the view switch, in one card */}
-        <GlassCard className="w-[288px] p-2.5 max-lg:order-1 max-lg:w-full" aria-live="polite">
+        <GlassCard className="w-[288px] p-2.5 max-lg:order-1 max-lg:w-full" aria-live="polite" title="Maps are smoothed for display; hover the Map view for exact 0.25° cell values">
           <div className="px-1 pb-2.5">
             {L.error ? (
               <p className="text-[12px] text-ink-soft">

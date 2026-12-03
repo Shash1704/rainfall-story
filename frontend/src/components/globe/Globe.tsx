@@ -1,11 +1,12 @@
 "use client";
 
-import { Billboard, OrbitControls, Ring, Circle, useTexture } from "@react-three/drei";
+import { Billboard, Circle, OrbitControls, Ring, useTexture } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import type { Grid } from "@/lib/grid";
-import { rampRGB, RAIN_ALPHA, type Ramp } from "@/lib/colors";
+import { RAIN_ALPHA, type Ramp } from "@/lib/colors";
+import { edgeAlpha, fieldRGBA, intensity, smoothGrid } from "@/lib/smooth";
 
 const D2R = Math.PI / 180;
 type OrbitControlsImpl = React.ComponentRef<typeof OrbitControls>;
@@ -74,28 +75,17 @@ function Atmosphere() {
   );
 }
 
-function gridTexture(g: Grid, color: (v: number) => [number, number, number, number]): THREE.DataTexture {
-  const data = new Uint8Array(g.nlat * g.nlon * 4);
-  for (let i = 0; i < g.values.length; i++) {
-    const v = g.values[i];
-    if (!Number.isFinite(v)) continue;
-    const [r, gg, b, a] = color(v);
-    data.set([r, gg, b, a], i * 4);
-  }
-  const t = new THREE.DataTexture(data, g.nlon, g.nlat, THREE.RGBAFormat);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.needsUpdate = true;
-  return t;
-}
-
-/** A partial sphere exactly covering the grid's cells, textured with the grid. */
-function GridLayer({ grid, color, radius, smooth = false, opacity = 1 }: { grid: Grid; color: (v: number) => [number, number, number, number]; radius: number; smooth?: boolean; opacity?: number }) {
+/** A partial sphere exactly covering the grid's extent, textured with pre-coloured RGBA pixels. */
+function GridLayer({ grid, pixels, radius, order = 2 }: { grid: Grid; pixels: Uint8ClampedArray<ArrayBuffer>; radius: number; order?: number }) {
   const tex = useMemo(() => {
-    const t = gridTexture(grid, color);
-    t.magFilter = smooth ? THREE.LinearFilter : THREE.NearestFilter;
+    const t = new THREE.DataTexture(pixels, grid.nlon, grid.nlat, THREE.RGBAFormat);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.magFilter = THREE.LinearFilter;
     t.minFilter = THREE.LinearFilter;
+    t.anisotropy = 4;
+    t.needsUpdate = true;
     return t;
-  }, [grid, color, smooth]);
+  }, [grid, pixels]);
   useEffect(() => () => tex.dispose(), [tex]);
   const lonW = grid.lon0 - grid.dlon / 2;
   const latS = grid.lat0 - grid.dlat / 2;
@@ -103,15 +93,34 @@ function GridLayer({ grid, color, radius, smooth = false, opacity = 1 }: { grid:
   const lonSpan = grid.nlon * grid.dlon;
   const args = useMemo(
     () =>
-      [radius, Math.max(8, Math.round(grid.nlon / 2)), Math.max(8, Math.round(grid.nlat / 2)), (((lonW + 180) % 360) + 360) % 360 * D2R, lonSpan * D2R, (90 - latN) * D2R, (latN - latS) * D2R] as const,
-    [radius, grid.nlon, grid.nlat, lonW, lonSpan, latN, latS],
+      [radius, Math.max(16, Math.round(lonSpan / 2)), Math.max(16, Math.round((latN - latS) / 2)), (((lonW + 180) % 360) + 360) % 360 * D2R, lonSpan * D2R, (90 - latN) * D2R, (latN - latS) * D2R] as const,
+    [radius, lonW, lonSpan, latN, latS],
   );
   return (
-    <mesh renderOrder={2}>
+    <mesh renderOrder={order}>
       <sphereGeometry args={args} />
-      <meshBasicMaterial map={tex} transparent opacity={opacity} depthWrite={false} polygonOffset polygonOffsetFactor={-2} />
+      <meshBasicMaterial map={tex} transparent premultipliedAlpha={false} depthWrite={false} polygonOffset polygonOffsetFactor={-2} />
     </mesh>
   );
+}
+
+let glowTex: THREE.CanvasTexture | null = null;
+/** Soft white radial glow, drawn once. */
+function glow(): THREE.CanvasTexture {
+  if (glowTex) return glowTex;
+  const c = document.createElement("canvas");
+  c.width = c.height = 128;
+  const g = c.getContext("2d")!;
+  const r = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  r.addColorStop(0, "rgba(255,255,255,0.95)");
+  r.addColorStop(0.18, "rgba(255,255,255,0.75)");
+  r.addColorStop(0.45, "rgba(255,255,255,0.22)");
+  r.addColorStop(1, "rgba(255,255,255,0)");
+  g.fillStyle = r;
+  g.fillRect(0, 0, 128, 128);
+  glowTex = new THREE.CanvasTexture(c);
+  glowTex.colorSpace = THREE.SRGBColorSpace;
+  return glowTex;
 }
 
 function MarkerMesh({ m, selected, onSelect }: { m: Marker; selected: boolean; onSelect: (id: string) => void }) {
@@ -137,24 +146,22 @@ function MarkerMesh({ m, selected, onSelect }: { m: Marker; selected: boolean; o
           document.body.style.cursor = "";
         }}
       >
-        <Circle args={[0.02, 32]}>
-          <meshBasicMaterial color="#ffffff" transparent opacity={0.28} depthWrite={false} />
-        </Circle>
-        <Circle args={[0.013, 32]} position={[0, 0, 0.0005]}>
-          <meshBasicMaterial color="#ffffff" transparent opacity={0.55} depthWrite={false} />
-        </Circle>
-        {/* agreement ring: arc length = agreement score */}
+        {/* glow + white core (reference style); inner dot = category colour; arc = agreement */}
+        <mesh>
+          <planeGeometry args={[0.036, 0.036]} />
+          <meshBasicMaterial map={glow()} transparent depthWrite={false} opacity={selected || hover ? 0.95 : 0.6} />
+        </mesh>
         {arc > 0 ? (
-          <Ring args={[0.0138, 0.0162, 48, 1, Math.PI / 2, -arc]} position={[0, 0, 0.001]}>
-            <meshBasicMaterial color={selected ? "#424242" : "#5a7486"} transparent opacity={0.9} depthWrite={false} side={THREE.DoubleSide} />
+          <Ring args={[0.0094, 0.0112, 48, 1, Math.PI / 2, -arc]} position={[0, 0, 0.0005]}>
+            <meshBasicMaterial color={selected ? "#424242" : "#ffffff"} transparent opacity={selected ? 0.95 : 0.9} depthWrite={false} side={THREE.DoubleSide} />
           </Ring>
         ) : null}
-        <Circle args={[0.0068, 32]} position={[0, 0, 0.0015]}>
+        <Circle args={[0.0068, 32]} position={[0, 0, 0.001]}>
+          <meshBasicMaterial color="#ffffff" depthWrite={false} />
+        </Circle>
+        <Circle args={[0.0042, 32]} position={[0, 0, 0.0015]}>
           <meshBasicMaterial color={m.color} depthWrite={false} />
         </Circle>
-        <Ring args={[0.0068, 0.0086, 32]} position={[0, 0, 0.0016]}>
-          <meshBasicMaterial color="#ffffff" depthWrite={false} />
-        </Ring>
       </group>
     </Billboard>
   );
@@ -200,18 +207,24 @@ export default function Globe({ markers, selected, onSelect, focus, overlay, clo
     const t = window.setTimeout(() => setHi(true), 0);
     return () => window.clearTimeout(t);
   }, [focus.lat, focus.lon, focus.zoom]);
-  const overlayColor = useMemo(() => {
+  // Smoothed for display. Near-normal values fade towards the relief; strong anomalies tint it.
+  const over = useMemo(() => {
     if (!overlay) return null;
-    const a = Math.round((overlay.opacity ?? 0.82) * 255);
-    return (v: number) => [...rampRGB(overlay.ramp, v), a] as [number, number, number, number];
+    const f = smoothGrid(overlay.grid, 4, 1.1);
+    const max = overlay.opacity ?? 0.9;
+    const px = fieldRGBA(f, overlay.ramp, (v, c) => edgeAlpha(c) * max * (0.5 + 0.5 * intensity(overlay.ramp, v) ** 0.7));
+    return { f, px };
   }, [overlay]);
-  const cloudColor = useMemo(
-    () => (v: number) => {
+  const cloud = useMemo(() => {
+    if (!clouds) return null;
+    const f = smoothGrid(clouds, 4, 1.2);
+    const ramp: Ramp = { stops: [0, 1], colors: ["#ffffff", "#ffffff"] };
+    const px = fieldRGBA(f, ramp, (v) => {
       const t = Math.min(1, Math.max(0, (v - RAIN_ALPHA.lo) / (RAIN_ALPHA.hi - RAIN_ALPHA.lo)));
-      return [255, 255, 255, Math.round(t ** 1.2 * 150)] as [number, number, number, number];
-    },
-    [],
-  );
+      return t ** 1.2 * 0.6;
+    });
+    return { f, px };
+  }, [clouds]);
   const start = useMemo(() => toXYZ(focus.lat, focus.lon, focus.zoom ?? 3.3), []); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <Canvas
@@ -241,8 +254,8 @@ export default function Globe({ markers, selected, onSelect, focus, overlay, clo
           <Earth texture="2k" />
         )}
       </Suspense>
-      {overlay && overlayColor ? <GridLayer grid={overlay.grid} color={overlayColor} radius={1.0015} /> : null}
-      {clouds ? <GridLayer grid={clouds} color={cloudColor} radius={1.02} smooth /> : null}
+      {over ? <GridLayer grid={over.f} pixels={over.px} radius={1.0015} /> : null}
+      {cloud ? <GridLayer grid={cloud.f} pixels={cloud.px} radius={1.02} order={4} /> : null}
       <Atmosphere />
       {markers.map((m) => (
         <MarkerMesh key={m.id} m={m} selected={m.id === selected} onSelect={onSelect} />

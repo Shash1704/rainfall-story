@@ -2,10 +2,11 @@
 
 import { geoContains, geoEquirectangular, geoPath, type GeoPermissibleObjects } from "d3-geo";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { rampRGB, type Ramp } from "@/lib/colors";
+import type { Ramp } from "@/lib/colors";
 import { fmt } from "@/lib/format";
 import type { Grid } from "@/lib/grid";
 import { gridValueAt } from "@/lib/grid";
+import { edgeAlpha, fieldRGBA, smoothGrid } from "@/lib/smooth";
 import { useSize } from "@/components/charts/useSize";
 import { Pill } from "@/components/charts/Tooltip";
 
@@ -46,19 +47,30 @@ export function IndiaMap({
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, width, height);
     if (grid) {
-      for (let i = 0; i < grid.nlat; i++)
-        for (let j = 0; j < grid.nlon; j++) {
-          const v = grid.values[i * grid.nlon + j];
-          if (!Number.isFinite(v)) continue;
-          const lat = grid.lat0 + i * grid.dlat;
-          const lon = grid.lon0 + j * grid.dlon;
-          const a = proj([lon - grid.dlon / 2, lat + grid.dlat / 2]);
-          const b = proj([lon + grid.dlon / 2, lat - grid.dlat / 2]);
-          if (!a || !b) continue;
-          const [r, g, bb] = rampRGB(ramp, v);
-          ctx.fillStyle = `rgb(${r},${g},${bb})`;
-          ctx.fillRect(a[0], a[1], b[0] - a[0] + 0.6, b[1] - a[1] + 0.6);
+      // Smoothed image of the grid (display only; hover reads the raw cell below),
+      // drawn into the grid's projected extent and clipped to India's outline.
+      const f = smoothGrid(grid, 4, 1.1);
+      const off = document.createElement("canvas");
+      off.width = f.nlon;
+      off.height = f.nlat;
+      off.getContext("2d")!.putImageData(new ImageData(fieldRGBA(f, ramp, (_, c) => edgeAlpha(c), true), f.nlon, f.nlat), 0, 0);
+      const lonW = grid.lon0 - grid.dlon / 2;
+      const latS = grid.lat0 - grid.dlat / 2;
+      const a = proj([lonW, latS + grid.nlat * grid.dlat]);
+      const b = proj([lonW + grid.nlon * grid.dlon, latS]);
+      const india = boundaries?.features.find((x) => x.id === "india");
+      if (a && b) {
+        ctx.save();
+        if (india) {
+          ctx.beginPath();
+          geoPath(proj, ctx)(india as unknown as GeoPermissibleObjects);
+          ctx.clip();
         }
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = "high";
+        ctx.drawImage(off, a[0], a[1], b[0] - a[0], b[1] - a[1]);
+        ctx.restore();
+      }
     }
     if (boundaries) {
       const path = geoPath(proj, ctx);

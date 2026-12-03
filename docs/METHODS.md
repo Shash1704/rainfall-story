@@ -111,3 +111,7 @@ This is first-order conservative remapping, the same scheme as ESMF/xESMF "conse
 ## Data endpoints that are not claims
 
 Chart series (`/api/series`, `/api/heatgrid`, sparklines) and grid layers (`/api/grid/...`) are direct reads of the harmonised stores. Each response carries a `provenance` block (sources, method, extent). Sentences and headline numbers always come from claims.
+
+## Display smoothing (maps and globe only)
+
+Gridded layers are drawn smoothed: a NaN-aware Gaussian blur (σ = 1.1 cells, i.e. about 0.27°) followed by 4× bilinear upsampling (`frontend/src/lib/smooth.ts`). Gaps never enter as zeros; the share of valid cells under the kernel sets a soft coastline. On the globe, near-normal values are drawn more transparent so the relief shows through, and stronger departures tint it more. This is presentation only. Every number the app states comes from a claim or from the raw cell (the Map view's hover reads the unsmoothed grid).

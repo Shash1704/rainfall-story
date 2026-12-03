@@ -57,3 +57,34 @@ describe("format", () => {
     expect(signed(-1.25, 1)).toBe("−1.3");
   });
 });
+
+import { smoothGrid } from "../smooth";
+
+describe("smoothGrid (display smoothing)", () => {
+  // SYNTHETIC 12×12 grid: constant 40 on the left half, no data on the right half.
+  const n = 12;
+  const values = new Float32Array(n * n).fill(NaN);
+  for (let i = 0; i < n; i++) for (let j = 0; j < 6; j++) values[i * n + j] = 40;
+  const g = { nlat: n, nlon: n, lat0: 10, lon0: 70, dlat: 0.25, dlon: 0.25, values };
+  const f = smoothGrid(g, 4, 1.1);
+
+  it("keeps the same extent", () => {
+    expect(f.nlon).toBe(n * 4);
+    expect(f.lon0 - f.dlon / 2).toBeCloseTo(g.lon0 - g.dlon / 2, 6);
+    expect(f.lat0 - f.dlat / 2).toBeCloseTo(g.lat0 - g.dlat / 2, 6);
+  });
+
+  it("never lets gaps bleed in as zeros", () => {
+    const finite = Array.from(f.values).filter(Number.isFinite);
+    expect(Math.min(...finite)).toBeCloseTo(40, 4);
+    expect(Math.max(...finite)).toBeCloseTo(40, 4);
+  });
+
+  it("gives full coverage inland, fades at the edge and invents nothing far away", () => {
+    const row = 6 * 4 * f.nlon;
+    expect(f.cover[row + 3 * 4 + 2]).toBeGreaterThan(0.97); // well inside the data
+    expect(f.cover[row + 6 * 4]).toBeGreaterThan(0.2); // just past the edge: soft fade
+    expect(f.cover[row + 6 * 4]).toBeLessThan(0.8);
+    expect(Number.isNaN(f.values[row + f.nlon - 1])).toBe(true); // far from any data
+  });
+});
