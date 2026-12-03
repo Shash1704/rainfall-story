@@ -257,7 +257,8 @@ def season_consensus(region_id: str) -> Built | None:
         "season_consensus", region_id, {"season": SEASON, "year": CURRENT_YEAR,
                                         "baseline": BASE}, list(z),
         statement_template=("{n_agree} of {n_sources} datasets place {region}'s {season_year} "
-                            "monsoon in the '{category}' category; agreement score {score} of "
+                            "monsoon in the same '{category}' tercile of their own baseline "
+                            "seasons; agreement score {score} of "
                             "{score_max} ({label})."),
         values=values, formats={"score": "{:.0f}", "season_year": "{}", "n_agree": "{}",
                                 "n_sources": "{}", "score_max": "{}"},

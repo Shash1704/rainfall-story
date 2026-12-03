@@ -52,7 +52,7 @@ export function BarSparkline({
           })}
           <path d={linePath} fill="none" stroke="#424242" strokeWidth={1.25} strokeDasharray="3 3" opacity={0.7} />
           {monthStarts.map(([d, i]) => (
-            <text key={d} x={(x(i) ?? 0) + 1} y={height - 4} fontSize={10.5} fill="#8c9296">
+            <text key={d} x={(x(i) ?? 0) + 1} y={height - 4} fontSize={10.5} fill="#5b6064">
               {MONTHS[Number(d.slice(5, 7)) - 1]}
             </text>
           ))}

@@ -45,7 +45,7 @@ function YearAxis({ x, years, h }: { x: (v: number) => number; years: number[]; 
   return (
     <g>
       {ticks.map((t) => (
-        <text key={t} x={x(t)} y={h - 2} fontSize={10} textAnchor="middle" fill="#8c9296">
+        <text key={t} x={x(t)} y={h - 2} fontSize={10} textAnchor="middle" fill="#5b6064">
           {t}
         </text>
       ))}
@@ -82,19 +82,19 @@ function Bars({ rows, c, rank = false }: { rows: Row[]; c: Claim; rank?: boolean
               ))}
               {ref !== null ? <line x1={0} x2={w} y1={y(ref)} y2={y(ref)} stroke={STRONG} strokeDasharray="3 4" strokeOpacity={0.6} /> : null}
               {ref !== null ? (
-                <text x={w} y={y(ref) - 4} fontSize={10.5} textAnchor="end" fill="#6b6f72">
+                <text x={w} y={y(ref) - 4} fontSize={10.5} textAnchor="end" fill="#55595c">
                   normal
                 </text>
               ) : null}
               {!rank ? (
                 <>
-                  <text x={x(0)} y={H - 2} fontSize={10} fill="#8c9296">{data[0]?.year}</text>
-                  <text x={(x(data.length - 1) ?? 0) + x.bandwidth()} y={H - 2} fontSize={10} textAnchor="end" fill="#8c9296">{data[data.length - 1]?.year}</text>
+                  <text x={x(0)} y={H - 2} fontSize={10} fill="#5b6064">{data[0]?.year}</text>
+                  <text x={(x(data.length - 1) ?? 0) + x.bandwidth()} y={H - 2} fontSize={10} textAnchor="end" fill="#5b6064">{data[data.length - 1]?.year}</text>
                 </>
               ) : (
                 <>
-                  <text x={0} y={H - 2} fontSize={10} fill="#8c9296">driest</text>
-                  <text x={w} y={H - 2} fontSize={10} textAnchor="end" fill="#8c9296">wettest</text>
+                  <text x={0} y={H - 2} fontSize={10} fill="#5b6064">driest</text>
+                  <text x={w} y={H - 2} fontSize={10} textAnchor="end" fill="#5b6064">wettest</text>
                 </>
               )}
             </g>
@@ -166,7 +166,7 @@ function Lines({
           {yt.map((t) => (
             <g key={t}>
               <line x1={28} x2={width} y1={y(t)} y2={y(t)} stroke="#424242" strokeOpacity={0.07} />
-              <text x={0} y={y(t) + 3} fontSize={10} fill="#8c9296">{fmt(t, 0)}</text>
+              <text x={0} y={y(t) + 3} fontSize={10} fill="#5b6064">{fmt(t, 0)}</text>
             </g>
           ))}
           {refLine !== undefined ? <line x1={28} x2={width} y1={y(refLine)} y2={y(refLine)} stroke="#424242" strokeOpacity={0.45} strokeDasharray="3 4" /> : null}
@@ -262,7 +262,7 @@ function Composite({ rows, c }: { rows: Row[]; c: Claim }) {
           return (
             <g>
               <line x1={40} x2={w} y1={y(0)} y2={y(0)} stroke="#424242" strokeOpacity={0.3} />
-              <text x={0} y={y(0) + 3} fontSize={10} fill="#8c9296">normal</text>
+              <text x={0} y={y(0) + 3} fontSize={10} fill="#5b6064">normal</text>
               {groups.map((g) => {
                 const pts = data.filter((d) => d.p === g);
                 const mean = pts.reduce((a, b) => a + b.v, 0) / Math.max(1, pts.length);
@@ -387,9 +387,9 @@ function Stations({ rows }: { rows: Row[] }) {
             {vs.map((v, i) => (
               <circle key={i} cx={x(v)} cy={14 + ((i * 53) % 34)} r={3} fill="#5a8db5" fillOpacity={0.65} />
             ))}
-            <text x={x(0)} y={H - 2} fontSize={10} textAnchor="middle" fill="#8c9296">0% bias</text>
-            <text x={10} y={H - 2} fontSize={10} fill="#8c9296">{fmt(lo, 0)}%</text>
-            <text x={w - 10} y={H - 2} fontSize={10} textAnchor="end" fill="#8c9296">+{fmt(hi, 0)}%</text>
+            <text x={x(0)} y={H - 2} fontSize={10} textAnchor="middle" fill="#5b6064">0% bias</text>
+            <text x={10} y={H - 2} fontSize={10} fill="#5b6064">{fmt(lo, 0)}%</text>
+            <text x={w - 10} y={H - 2} fontSize={10} textAnchor="end" fill="#5b6064">+{fmt(hi, 0)}%</text>
           </g>
         );
       }}

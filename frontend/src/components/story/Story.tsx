@@ -12,6 +12,7 @@ import { IconNav } from "@/components/ui/IconNav";
 import { Badge, GlassCard, ProvisionalBadge, Skeleton, SourceUnavailableNote } from "@/components/ui/primitives";
 import { apiUrl, useApi } from "@/lib/api";
 import { AGREEMENT, CATEGORY_COLOR, DEPARTURE, divergingRampFor, sequentialRamp, type Ramp } from "@/lib/colors";
+import { useIdle } from "@/lib/useIdle";
 import { useLayer } from "@/lib/useLayer";
 import type { Region, Story as StoryT } from "@/lib/types";
 
@@ -39,10 +40,11 @@ function layerFor(kind: string, claim: StoryT["claims"][string] | undefined, yea
   }
 }
 
-export default function Story() {
+export default function Story({ initial = null }: { initial?: StoryT | null }) {
   const { region } = useParams<{ region: string }>();
   const reduce = useReducedMotion();
-  const story = useApi<StoryT>(apiUrl(`/stories/${region}-monsoon`));
+  const fetched = useApi<StoryT>(initial ? null : apiUrl(`/stories/${region}-monsoon`));
+  const story = initial ? { data: initial, error: undefined, loading: false } : fetched;
   const regions = useApi<{ regions: Region[] }>(apiUrl("/regions"));
   const [active, setActive] = useState(0);
   const refs = useRef<(HTMLElement | null)[]>([]);
@@ -52,6 +54,9 @@ export default function Story() {
   const year = Number(s?.claims[s.title_claim_ids[0]]?.values.season_year ?? 0);
   const spec = ch && year ? layerFor(ch.kind, lead, year) : null;
   const L = useLayer(spec?.name ?? null, spec?.params ?? {});
+  // Start the WebGL globe (and its large chunk) only after the story text is on screen.
+  const idle = useIdle();
+  const glReady = idle && !!s;
 
   useEffect(() => {
     if (!s) return;
@@ -88,12 +93,12 @@ export default function Story() {
 
   return (
     <main id="main" className="relative">
-      <div className="sticky top-0 z-0 h-dvh w-full lg:fixed lg:inset-y-0 lg:left-0 lg:w-[58%]">
-        <Globe markers={markers} selected={region} onSelect={() => {}} focus={focus} overlay={L.grid ? { grid: L.grid, ramp, opacity: 0.9 } : null} interactive={false} />
-        {spec && L.meta ? (
-          <div className="glass absolute bottom-6 left-6 px-3 py-2 text-[12px] text-ink-soft">
+      <div className="sticky top-0 z-0 h-[52dvh] w-full lg:fixed lg:h-dvh lg:inset-y-0 lg:left-0 lg:w-[58%]">
+        {glReady ? <Globe markers={markers} selected={region} onSelect={() => {}} focus={focus} overlay={L.grid ? { grid: L.grid, ramp, opacity: 0.9 } : null} interactive={false} /> : null}
+        {spec ? (
+          <div className="glass absolute bottom-6 left-6 px-3 py-2 text-[12px] text-ink-soft max-lg:bottom-3 max-lg:left-3">
             {spec.label}
-            {L.meta.provisional ? <ProvisionalBadge className="ml-2" /> : null}
+            {L.meta?.provisional ? <ProvisionalBadge className="ml-2" /> : null}
           </div>
         ) : null}
       </div>
@@ -101,11 +106,11 @@ export default function Story() {
         <IconNav />
       </div>
       <div className="relative z-10 ml-auto w-full px-5 pb-[40vh] lg:w-[42%] lg:pr-8">
-        <header className="flex min-h-[80vh] flex-col justify-end pb-12 pt-28">
+        <header className="flex flex-col justify-end pb-12 pt-6 lg:min-h-[80vh] lg:pt-28">
           {s ? (
             <>
               <Badge tone="dark" className="self-start">Data story</Badge>
-              <h1 className="mt-3 text-[40px] font-semibold leading-[1.05] tracking-tight text-ink">{s.title}</h1>
+              <h1 className="mt-3 text-[32px] font-semibold lg:text-[40px] leading-[1.05] tracking-tight text-ink">{s.title}</h1>
               <p className="mt-3 text-[15px] text-ink-soft">{s.subtitle}</p>
               <p className="mt-4 text-[12.5px] text-ink-faint">
                 {s.chapters.length} chapters · {Object.keys(s.claims).length} claims · every number checked by the story validator · scroll ↓

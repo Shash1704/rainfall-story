@@ -245,7 +245,8 @@ def _consensus(rid: str, name: str, series: dict[str, pd.Series], year: int, ext
     c = _finish(
         "location_consensus", rid, {"year": year}, list(z),
         statement_template=("{n_agree} of {n_sources} datasets put {season} {season_year} at "
-                            "{place} in the '{category}' category; agreement {score} of "
+                            "{place} in the same '{category}' tercile of their own baseline "
+                            "seasons; agreement {score} of "
                             "{score_max} ({label})."),
         values=vals, formats={"score": "{:.0f}", "season_year": "{}", "n_agree": "{}",
                               "n_sources": "{}", "score_max": "{}"},

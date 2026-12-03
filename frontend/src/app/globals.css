@@ -3,8 +3,8 @@
 /* Palette (brief): ink #424242 · surface #D5DEE3 · accent #93B1C2 · card #FFFFFF */
 @theme {
   --color-ink: #424242;
-  --color-ink-soft: #6b6f72;
-  --color-ink-faint: #8c9296;
+  --color-ink-soft: #4f5356;
+  --color-ink-faint: #5b6064;
   --color-surface: #d5dee3;
   --color-surface-2: #e7edf0;
   --color-accent: #93b1c2;

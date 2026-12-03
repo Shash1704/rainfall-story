@@ -190,6 +190,16 @@ function CameraRig({ focus, controls }: { focus: GlobeProps["focus"]; controls: 
 
 export default function Globe({ markers, selected, onSelect, focus, overlay, clouds, interactive = true, texture = "4k" }: GlobeProps) {
   const controls = useRef<OrbitControlsImpl | null>(null);
+  const [hi, setHi] = useState(false);
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    const t = window.setTimeout(() => setHi(true), 0);
+    return () => window.clearTimeout(t);
+  }, [focus.lat, focus.lon, focus.zoom]);
   const overlayColor = useMemo(() => {
     if (!overlay) return null;
     const a = Math.round((overlay.opacity ?? 0.82) * 255);
@@ -222,7 +232,14 @@ export default function Globe({ markers, selected, onSelect, focus, overlay, clo
           </mesh>
         }
       >
-        <Earth texture={texture} />
+        {/* 2k first; the 4k texture is fetched and uploaded only once the user interacts */}
+        {hi && texture === "4k" ? (
+          <Suspense fallback={<Earth texture="2k" />}>
+            <Earth texture="4k" />
+          </Suspense>
+        ) : (
+          <Earth texture="2k" />
+        )}
       </Suspense>
       {overlay && overlayColor ? <GridLayer grid={overlay.grid} color={overlayColor} radius={1.0015} /> : null}
       {clouds ? <GridLayer grid={clouds} color={cloudColor} radius={1.02} smooth /> : null}
@@ -240,6 +257,7 @@ export default function Globe({ markers, selected, onSelect, focus, overlay, clo
         minDistance={1.7}
         maxDistance={5}
         zoomSpeed={0.6}
+        onStart={() => setHi(true)}
       />
       <CameraRig focus={focus} controls={controls} />
     </Canvas>

@@ -26,7 +26,7 @@ export function HeatGrid({
       <div className="overflow-x-auto">
         <svg width={12 * (cell + 3) + 34} height={h + 16} role="img" aria-label={label} onMouseLeave={() => setHover(null)}>
           {MONTHS.map((m, j) => (
-            <text key={m} x={34 + j * (cell + 3) + cell / 2} y={10} fontSize={9} textAnchor="middle" fill="#8c9296">{m[0]}</text>
+            <text key={m} x={34 + j * (cell + 3) + cell / 2} y={10} fontSize={9} textAnchor="middle" fill="#5b6064">{m[0]}</text>
           ))}
           {years.map((y, i) =>
             values[i].map((v, j) => (
@@ -44,7 +44,7 @@ export function HeatGrid({
             )),
           )}
           {years.filter((y) => y % 10 === 0).map((y) => (
-            <text key={`l${y}`} x={0} y={14 + years.indexOf(y) * (cell + 1) + cell - 1} fontSize={9.5} fill="#8c9296">{y}</text>
+            <text key={`l${y}`} x={0} y={14 + years.indexOf(y) * (cell + 1) + cell - 1} fontSize={9.5} fill="#5b6064">{y}</text>
           ))}
         </svg>
       </div>

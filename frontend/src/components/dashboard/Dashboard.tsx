@@ -15,6 +15,7 @@ import { IconDatabase, IconExport, IconFilter, IconFunction, IconPlus } from "@/
 import { Badge, Button, Chip, GlassCard, PillTabs, ProvisionalBadge, Skeleton, SourceUnavailableNote } from "@/components/ui/primitives";
 import { apiUrl, useApi } from "@/lib/api";
 import { AGREEMENT, CATEGORY_COLOR, DEPARTURE, divergingRampFor, sequentialRamp, type Ramp } from "@/lib/colors";
+import { useIdle } from "@/lib/useIdle";
 import { useLayer } from "@/lib/useLayer";
 import type { Dashboard as DashboardT, Region } from "@/lib/types";
 import { CategoryCard, MetricCard, TrendCard } from "./LeftCards";
@@ -101,6 +102,8 @@ export default function Dashboard() {
   const [clouds, setClouds] = useState(true);
   const [highlight, setHighlight] = useState<string[] | null>(null);
   const [isWide, setWide] = useState(true);
+  // Mount the WebGL globe once the page is idle, so hydration and GL start-up are separate tasks.
+  const glReady = useIdle();
   useEffect(() => {
     const m = window.matchMedia("(min-width: 1024px)");
     const f = () => setWide(m.matches);
@@ -149,7 +152,7 @@ export default function Dashboard() {
 
       {/* stage */}
       <div className={clsx("absolute inset-0 max-lg:relative max-lg:h-[56vh]", view !== "globe" && "pointer-events-none opacity-0")} aria-hidden={view !== "globe"}>
-        {view === "globe" || isWide ? (
+        {glReady && (view === "globe" || isWide) ? (
           <Globe
             markers={markers}
             selected={selected}

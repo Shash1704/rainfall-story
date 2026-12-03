@@ -55,7 +55,7 @@ export function LineArea({
             </linearGradient>
           </defs>
           <path d={area} fill="url(#la-grad)" />
-          {reference ? <line x1={0} x2={width} y1={ysc(reference.y)} y2={ysc(reference.y)} stroke="#8c9296" strokeDasharray="2 4" /> : null}
+          {reference ? <line x1={0} x2={width} y1={ysc(reference.y)} y2={ysc(reference.y)} stroke="#5b6064" strokeDasharray="2 4" /> : null}
           <path d={d} fill="none" stroke="#7d97a6" strokeWidth={1.5} />
           {hover !== null && ys[hover] !== null ? (
             <>
