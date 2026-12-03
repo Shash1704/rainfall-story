@@ -12,7 +12,7 @@ import { MiniMap } from "@/components/map/MiniMap";
 import { IndiaMap } from "@/components/map/IndiaMap";
 import { IconNav } from "@/components/ui/IconNav";
 import { IconDatabase, IconExport, IconFilter, IconFunction, IconPlus } from "@/components/ui/icons";
-import { Badge, Button, Chip, GlassCard, PillTabs, ProvisionalBadge, Skeleton, SourceUnavailableNote } from "@/components/ui/primitives";
+import { Badge, Button, Chip, GlassCard, PillTabs, Skeleton, SourceUnavailableNote } from "@/components/ui/primitives";
 import { apiUrl, useApi } from "@/lib/api";
 import { AGREEMENT, CATEGORY_COLOR, DEPARTURE, divergingRampFor, sequentialRamp, type Ramp } from "@/lib/colors";
 import { useIdle } from "@/lib/useIdle";
@@ -73,9 +73,14 @@ function Thumb({ k, active, onClick, source, year }: { k: LayerKey; active: bool
     <button
       onClick={onClick}
       aria-pressed={active}
-      className={clsx("glass relative h-[118px] w-[150px] shrink-0 overflow-hidden !rounded-[16px] p-1.5 text-left", active && "ring-2 ring-ink")}
+      className={clsx(
+        "glass relative shrink-0 overflow-hidden text-left",
+        // below xl: a compact label chip; xl+: map thumbnail with a label tag (reference style)
+        "h-9 !rounded-[12px] px-3 xl:h-[92px] xl:w-[112px] xl:!rounded-[16px] xl:p-1.5 2xl:h-[112px] 2xl:w-[140px]",
+        active ? "ring-2 ring-ink" : "hover:bg-white/80",
+      )}
     >
-      <div className="grid h-full w-full place-items-center overflow-hidden rounded-[11px] bg-[#eef2f4]">
+      <div className="hidden h-full w-full place-items-center overflow-hidden rounded-[11px] bg-[#eef2f4] xl:grid">
         {L.grid ? (
           <MiniMap grid={L.grid} ramp={rampFor(k, L.meta?.stats)} className="h-full w-auto" label={`${LAYER_LABEL[k]} thumbnail`} />
         ) : L.error ? (
@@ -84,7 +89,7 @@ function Thumb({ k, active, onClick, source, year }: { k: LayerKey; active: bool
           <Skeleton className="h-full w-full" />
         )}
       </div>
-      <span className="absolute bottom-2.5 left-2.5 rounded-[8px] bg-white/90 px-2 py-1 text-[11px] font-semibold text-ink shadow-sm">
+      <span className="text-[12px] font-semibold text-ink xl:absolute xl:bottom-2 xl:left-2 xl:rounded-[8px] xl:bg-white/90 xl:px-2 xl:py-1 xl:text-[11px] xl:shadow-sm">
         {LAYER_LABEL[k]}
       </span>
     </button>
@@ -165,12 +170,12 @@ export default function Dashboard() {
         ) : null}
       </div>
       {view === "map" ? (
-        <div className="absolute inset-y-6 left-[380px] right-[400px] max-lg:relative max-lg:inset-auto max-lg:h-[56vh]">
+        <div className="absolute bottom-[176px] top-16 left-[380px] right-[400px] 2xl:bottom-[196px] max-lg:relative max-lg:inset-auto max-lg:h-[56vh]">
           {boundaries.error ? <SourceUnavailableNote error={boundaries.error} /> : <IndiaMap grid={L.grid} ramp={ramp} boundaries={boundaries.data ?? null} selected={selected} onSelect={setSelected} units={L.meta?.units ?? ""} />}
         </div>
       ) : null}
       {view === "heatgrid" ? (
-        <div className="absolute inset-y-6 left-[380px] right-[400px] grid place-items-center max-lg:relative max-lg:inset-auto">
+        <div className="absolute bottom-[176px] top-16 left-[380px] right-[400px] 2xl:bottom-[196px] grid place-items-center max-lg:relative max-lg:inset-auto">
           <GlassCard className="max-h-full overflow-auto p-4">
             <h2 className="mb-2 text-[13px] font-semibold">{sel?.name}: monthly rain vs normal, since 1951 (IMD)</h2>
             {heat.data && timeline.data ? (
@@ -185,7 +190,7 @@ export default function Dashboard() {
       ) : null}
 
       {/* left column */}
-      <div className="absolute left-5 top-5 z-10 flex w-[340px] flex-col gap-3 max-lg:relative max-lg:left-0 max-lg:top-0 max-lg:order-first max-lg:w-full max-lg:p-3">
+      <div className="absolute left-5 top-5 z-10 flex max-h-[calc(100dvh-196px)] w-[340px] flex-col gap-3 overflow-y-auto overscroll-contain max-lg:max-h-none max-lg:overflow-visible max-lg:relative max-lg:left-0 max-lg:top-0 max-lg:order-first max-lg:w-full max-lg:p-3">
         <IconNav />
         {dash.error ? <SourceUnavailableNote error={dash.error} /> : null}
         <MetricCard d={dash.data} />
@@ -220,74 +225,82 @@ export default function Dashboard() {
         </GlassCard>
       </div>
 
-      {/* bottom right: layer chips + thumbnails */}
-      <div className="absolute bottom-5 right-5 z-10 flex w-[640px] max-w-[calc(100vw-760px)] flex-col items-end gap-2.5 max-lg:relative max-lg:bottom-0 max-lg:right-0 max-lg:w-full max-lg:max-w-none max-lg:items-stretch max-lg:p-3">
-        <div className="flex items-center gap-2 overflow-x-auto max-lg:pb-1" role="group" aria-label="Dataset for the departure layer">
-          <span className="glass grid h-9 w-9 shrink-0 place-items-center !rounded-full text-ink-soft" aria-hidden><IconFilter width={16} height={16} /></span>
-          {SOURCES.map((s) => (
-            <Chip key={s.id} selected={layer === "departure" && source === s.id} onClick={() => { setLayer("departure"); setSource(s.id); }}>
-              {s.label}
-            </Chip>
-          ))}
-          <Chip selected={clouds} onClick={() => setClouds((v) => !v)} title={`GPCP v2.3 monthly precipitation${gpcpLast ? `, ${gpcpLast}` : ""}`}>
-            Rain clouds
-          </Chip>
+      {/* bottom band: [data card] [legend + view switch] [layers]. One grid, so nothing overlaps. */}
+      <div className="absolute inset-x-5 bottom-5 z-10 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-end gap-3 max-lg:relative max-lg:inset-auto max-lg:flex max-lg:flex-col max-lg:items-stretch max-lg:p-3">
+        {/* left: data status + Sources / Methods */}
+        <div className="flex min-w-0 items-stretch gap-2 justify-self-start max-lg:order-3">
+          <GlassCard className="hidden items-center gap-3 px-3 py-2.5 xl:flex max-lg:flex">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-ink text-white" aria-hidden>
+              <IconDatabase width={16} height={16} />
+            </span>
+            <div className="min-w-0 leading-tight">
+              <div className="whitespace-nowrap text-[13px] font-semibold">{health.data ? `Data built ${health.data.data_version.slice(0, 10)}` : "Checking data…"}</div>
+              <div className="whitespace-nowrap text-[11.5px] text-ink-faint">
+                {health.error ? "API unreachable" : health.data ? `${health.data.ok ? "Ledger online" : "Ledger missing"} · cache ${health.data.cache}` : ""}
+              </div>
+            </div>
+          </GlassCard>
+          <Link href="/sources" aria-label="Sources" title="Sources" className="glass grid min-h-12 w-12 place-items-center !rounded-[14px] text-ink hover:bg-white">
+            <IconDatabase />
+          </Link>
+          <Link href="/methods" aria-label="Methods" title="Methods" className="glass grid min-h-12 w-12 place-items-center !rounded-[14px] text-ink hover:bg-white">
+            <IconFunction />
+          </Link>
         </div>
-        <div className="flex gap-2.5 overflow-x-auto pb-0.5">
-          {year ? (["departure", "agreement", "trend", "rl100"] as LayerKey[]).map((k) => (
-            <Thumb key={k} k={k} active={layer === k} onClick={() => setLayer(k)} source={source} year={year} />
-          )) : null}
-        </div>
-      </div>
 
-      {/* bottom centre: legend + view switch */}
-      <div className="absolute bottom-5 left-1/2 z-10 flex -translate-x-1/2 flex-col items-center gap-2 max-lg:relative max-lg:bottom-0 max-lg:left-0 max-lg:translate-x-0 max-lg:p-3">
-        <GlassCard className="px-3 py-2" aria-live="polite">
-          {L.error ? (
-            <div className="text-[12px] text-ink-soft">
-              <strong className="text-ink">Source unavailable</strong> — {LAYER_LABEL[layer]} {layer === "departure" ? `(${SOURCES.find((s) => s.id === source)?.label}, JJAS ${year})` : ""}
-            </div>
-          ) : L.meta ? (
-            <div className="flex items-center gap-3">
-              <RampLegend ramp={ramp} units={L.meta.units} label={`${LAYER_LABEL[layer]}${layer === "departure" ? ` · ${SOURCES.find((s) => s.id === source)?.label} JJAS ${year}` : layer === "agreement" ? ` · JJAS ${year}` : ""}`} />
-              {L.meta.provisional ? <ProvisionalBadge /> : null}
-            </div>
-          ) : (
-            <Skeleton className="h-9 w-[220px]" />
-          )}
-        </GlassCard>
-        <PillTabs<View>
-          value={view}
-          onChange={setView}
-          label="View"
-          className="glass !rounded-[14px] !bg-white/70"
-          options={[
-            { value: "globe", label: "Globe" },
-            { value: "map", label: "Map" },
-            { value: "heatgrid", label: "Heat grid" },
-          ]}
-        />
-      </div>
-
-      {/* bottom left: data card */}
-      <div className="absolute bottom-5 left-5 z-10 flex items-stretch gap-2.5 max-lg:relative max-lg:bottom-0 max-lg:left-0 max-lg:p-3">
-        <GlassCard className="flex items-center gap-3 px-3 py-2.5">
-          <span className="grid h-9 w-9 place-items-center rounded-full bg-ink text-white" aria-hidden>
-            <IconDatabase width={16} height={16} />
-          </span>
-          <div className="leading-tight">
-            <div className="text-[13px] font-semibold">{health.data ? `Data built ${health.data.data_version.slice(0, 10)}` : "Checking data…"}</div>
-            <div className="text-[11.5px] text-ink-faint">
-              {health.error ? "API unreachable" : health.data ? `${health.data.ok ? "Ledger online" : "Ledger missing"} · cache ${health.data.cache}` : ""}
-            </div>
+        {/* centre: legend above the view switch, in one card */}
+        <GlassCard className="w-[288px] p-2.5 max-lg:order-1 max-lg:w-full" aria-live="polite">
+          <div className="px-1 pb-2.5">
+            {L.error ? (
+              <p className="text-[12px] text-ink-soft">
+                <strong className="text-ink">Source unavailable</strong> · {LAYER_LABEL[layer]}
+                {layer === "departure" ? ` (${SOURCES.find((s) => s.id === source)?.label}, JJAS ${year})` : ""}
+              </p>
+            ) : L.meta ? (
+              <RampLegend
+                ramp={ramp}
+                units={L.meta.units}
+                className="w-full"
+                label={`${LAYER_LABEL[layer]}${layer === "departure" ? ` · ${SOURCES.find((s) => s.id === source)?.label} JJAS ${year}` : layer === "agreement" ? ` · JJAS ${year}` : ""}`}
+                // the banner at the top says "provisional" on large screens; repeat it here only when stacked
+                note={L.meta.provisional ? <span className="text-[#7a4a1f] lg:hidden"> · provisional</span> : null}
+              />
+            ) : (
+              <Skeleton className="h-[42px] w-full" />
+            )}
           </div>
+          <PillTabs<View>
+            value={view}
+            onChange={setView}
+            label="View"
+            size="sm"
+            options={[
+              { value: "globe", label: "Globe" },
+              { value: "map", label: "Map" },
+              { value: "heatgrid", label: "Heat grid" },
+            ]}
+          />
         </GlassCard>
-        <Link href="/sources" aria-label="Sources" title="Sources" className="glass grid h-auto w-12 place-items-center !rounded-[14px] text-ink hover:bg-white">
-          <IconDatabase />
-        </Link>
-        <Link href="/methods" aria-label="Methods" title="Methods" className="glass grid h-auto w-12 place-items-center !rounded-[14px] text-ink hover:bg-white">
-          <IconFunction />
-        </Link>
+
+        {/* right: dataset chips above layer thumbnails */}
+        <div className="flex min-w-0 flex-col items-end gap-2 justify-self-end max-lg:order-2 max-lg:items-stretch">
+          <div className="flex max-w-full flex-wrap items-center justify-end gap-2 xl:flex-nowrap max-lg:justify-start" role="group" aria-label="Dataset for the departure layer">
+            <span className="glass hidden h-9 w-9 shrink-0 place-items-center !rounded-full text-ink-soft xl:grid" aria-hidden><IconFilter width={16} height={16} /></span>
+            {SOURCES.map((s) => (
+              <Chip key={s.id} className="shrink-0" selected={layer === "departure" && source === s.id} onClick={() => { setLayer("departure"); setSource(s.id); }}>
+                {s.label}
+              </Chip>
+            ))}
+            <Chip className="shrink-0" selected={clouds} onClick={() => setClouds((v) => !v)} title={`GPCP v2.3 monthly precipitation${gpcpLast ? `, ${gpcpLast}` : ""}`}>
+              Rain clouds
+            </Chip>
+          </div>
+          <div className="flex max-w-full flex-wrap justify-end gap-2 p-0.5 xl:flex-nowrap max-lg:justify-start" role="group" aria-label="Map layer">
+            {year ? (["departure", "agreement", "trend", "rl100"] as LayerKey[]).map((k) => (
+              <Thumb key={k} k={k} active={layer === k} onClick={() => setLayer(k)} source={source} year={year} />
+            )) : null}
+          </div>
+        </div>
       </div>
 
       {sel && headline?.provisional ? (
