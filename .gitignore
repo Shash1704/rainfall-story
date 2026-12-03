@@ -1,0 +1,25 @@
+# secrets
+.env
+.env.*
+!.env.example
+
+# data (only manifests are committed)
+data/*
+!data/manifests/
+!data/manifests/**
+
+# python
+__pycache__/
+*.pyc
+.venv/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+
+# node
+node_modules/
+.next/
+out/
+
+# os
+.DS_Store
