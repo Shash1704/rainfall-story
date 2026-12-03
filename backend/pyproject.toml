@@ -1,0 +1,47 @@
+[project]
+name = "rainfall"
+version = "0.1.0"
+description = "Climate & rainfall pattern analysis with verifiable visual storytelling"
+requires-python = ">=3.12"
+dependencies = [
+  "numpy>=2.2",
+  "pandas>=2.2",
+  "xarray>=2025.1",
+  "zarr>=3.0",
+  "dask>=2025.1",
+  "scipy>=1.14",
+  "rasterio>=1.4",
+  "requests>=2.32",
+  "pydantic>=2.9",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "mypy>=1.13", "ruff>=0.8", "types-requests"]
+
+[project.scripts]
+rainfall = "rainfall.cli:main"
+
+[build-system]
+requires = ["setuptools>=70"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["rainfall*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["network: test needs internet access (deselect with -m 'not network')"]
+addopts = "-m 'not network'"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "N", "SIM", "NPY"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+ignore_missing_imports = true
+plugins = ["pydantic.mypy"]
