@@ -22,6 +22,7 @@ dependencies = [
   "shapely>=2.0",
   "pyogrio>=0.10",
   "pillow>=11.0",
+  "pypdf>=5.0",
 ]
 
 [project.optional-dependencies]

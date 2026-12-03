@@ -151,6 +151,20 @@ The globe's cloud layer is real GPCP v2.3 monthly precipitation (mm/day; white a
 
 - `https://fonts.googleapis.com/css2?family=Gantari:wght@100..900` is served (variable weight 100–900). We self-host it with `next/font/google`.
 
+## 14. IMD published reference figures (validation only) ✅ verified 2026-12-03
+
+`rainfall validate` downloads these IMD PDFs (manifest `data/manifests/imd_reference.jsonl`, SHA-256 each), extracts text with `pypdf` and parses the All-India rows. The figures are never typed in by hand and are used only in `docs/VALIDATION.md`.
+
+| Document | URL |
+|---|---|
+| Press release 14 Apr 2022: 1971–2020 normals (JJAS LPA and monthly normals) | https://internal.imd.gov.in/press_release/20220414_pr_1572.pdf |
+| End of Season Report, SW Monsoon 2023 | https://internal.imd.gov.in/press_release/20230930_pr_2553.pdf |
+| Salient Features, SW Monsoon 2024 | https://internal.imd.gov.in/press_release/20241001_pr_3310.pdf |
+| Salient Features, SW Monsoon 2025 (final) | https://mausam.imd.gov.in/Forecast/marquee_data/Salient%20Features%20of%20the%20MONSOON%202025%20_Final.pdf |
+| Salient Features, SW Monsoon 2026 (30 Sep) | https://mausam.imd.gov.in/Forecast/marquee_data/Salient_Features_SW_MONSOON%20_2026_30_sep.pdf |
+
+All five returned HTTP 200 application/pdf on 2026-12-03. The 2026 filename contains a space, which must be sent as `%20`.
+
 ---
 
 ## Rainfall category definitions (status-bar card): confirmed 2026-12-03

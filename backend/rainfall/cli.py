@@ -41,6 +41,8 @@ def main(argv: list[str] | None = None) -> int:
 
     sub.add_parser("ingest-extra", help="indices, boundaries, GPCP, MERRA-2, IMD 2026, GHCN")
 
+    sub.add_parser("validate", help="compare with IMD's published all-India figures")
+
     v = sub.add_parser("verify", help="re-check checksums of all raw files in the manifests")
     v.add_argument(
         "source", choices=["imd", "chirps_v3", "merra2_power", "oni", "dmi", "gpcp", "ghcn",
@@ -102,6 +104,15 @@ def main(argv: list[str] | None = None) -> int:
         while d <= end:
             imd.download_realtime_day(d)
             d += timedelta(days=1)
+    elif a.cmd == "validate":
+        from rainfall import validate
+
+        res = validate.run()
+        sm = res["summary"]
+        print(f"validation: {sm['pass']} pass, {sm['fail']} fail, {sm['info']} info")
+        for c in res["checks"]:
+            print(f"  {c['status']:4} {c['what']}: IMD {c['published']} ours {c['ours']:.1f}")
+        return 1 if sm["fail"] else 0
     elif a.cmd == "verify":
         entries = provenance.load(a.source)
         bad = [k for k, e in entries.items() if not provenance.verify(e, config.DATA_DIR)]

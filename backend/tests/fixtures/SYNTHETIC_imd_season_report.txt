@@ -1,0 +1,12 @@
+SYNTHETIC: hand-made text in the layout of an IMD season report; parser test only.
+Monthly rainfall over the country as a whole was 90% of LPA in June
+Region LPA (mm) Rainfall (mm) Rainfall (% of LPA)
+All India 800.0 720.0 90
+Total 1 2 3
+Monthly & second half of the monsoon season rainfall
+Month LPA (mm) Rainfall (mm) Rainfall (% of LPA)
+June 100.0 90.0 90
+July 300.0 330.0 110
+August 250.0 200.0 80
+September 150.0 100.0 67
+was 720.0 mm which is 7th lowest since 1901.
