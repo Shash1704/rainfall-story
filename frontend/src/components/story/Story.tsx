@@ -4,7 +4,7 @@ import clsx from "clsx";
 import { motion, useReducedMotion } from "framer-motion";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ClaimChart } from "@/components/charts/ClaimChart";
 import { SourceChip } from "@/components/claims/ClaimDrawer";
@@ -92,6 +92,11 @@ export default function Story({ initial = null }: { initial?: StoryT | null }) {
   );
   const focus = ch ? { lat: ch.camera.lat - (region === "india" ? 3 : 0), lon: ch.camera.lon, zoom: region === "india" ? 2.9 : 2.3 } : { lat: 20, lon: 80, zoom: 3.1 };
   const ramp = spec ? spec.ramp(L.meta?.stats) : DEPARTURE;
+  const router = useRouter();
+  // Clicking a state's marker opens that state's story (its own page is the current one).
+  const openStory = (id: string) => {
+    if (id !== region) router.push(`/story/${id}`);
+  };
 
   if (story.error) {
     return (
@@ -106,7 +111,7 @@ export default function Story({ initial = null }: { initial?: StoryT | null }) {
   return (
     <main id="main" className="relative">
       <div className="sticky top-0 z-0 h-[52dvh] w-full lg:fixed lg:h-dvh lg:inset-y-0 lg:left-0 lg:w-[58%]">
-        {glReady ? <Globe markers={markers} selected={region} onSelect={() => {}} focus={focus} overlay={L.grid ? { grid: L.grid, ramp, opacity: 0.9 } : null} interactive={false} /> : null}
+        {glReady ? <Globe markers={markers} selected={region} onSelect={openStory} actionHint="click to open its story" focus={focus} overlay={L.grid ? { grid: L.grid, ramp, opacity: 0.9 } : null} interactive={false} /> : null}
         {spec ? (
           <div className="glass absolute bottom-6 left-6 px-3 py-2 text-[12px] text-ink-soft max-lg:bottom-3 max-lg:left-3">
             {spec.label}

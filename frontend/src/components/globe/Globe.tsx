@@ -1,7 +1,7 @@
 "use client";
 
 import { BASE_PATH } from "@/lib/api";
-import { Billboard, Circle, OrbitControls, Ring, useTexture } from "@react-three/drei";
+import { Billboard, Circle, Html, OrbitControls, Ring, useTexture } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
@@ -37,6 +37,8 @@ export type GlobeProps = {
   clouds?: Grid | null;
   interactive?: boolean;
   texture?: "4k" | "2k";
+  /** Shown under a marker's name on hover, e.g. "Click to open its story". */
+  actionHint?: string;
 };
 
 function Earth({ texture }: { texture: "4k" | "2k" }) {
@@ -124,7 +126,7 @@ function glow(): THREE.CanvasTexture {
   return glowTex;
 }
 
-function MarkerMesh({ m, selected, onSelect }: { m: Marker; selected: boolean; onSelect: (id: string) => void }) {
+function MarkerMesh({ m, selected, onSelect, actionHint }: { m: Marker; selected: boolean; onSelect: (id: string) => void; actionHint?: string }) {
   const [hover, setHover] = useState(false);
   const pos = useMemo(() => toXYZ(m.lat, m.lon, 1.012), [m.lat, m.lon]);
   const s = selected ? 1.35 : hover ? 1.15 : 1;
@@ -163,6 +165,14 @@ function MarkerMesh({ m, selected, onSelect }: { m: Marker; selected: boolean; o
         <Circle args={[0.0042, 32]} position={[0, 0, 0.0015]}>
           <meshBasicMaterial color={m.color} depthWrite={false} />
         </Circle>
+        {hover ? (
+          <Html position={[0, 0.02, 0]} center zIndexRange={[30, 30]} style={{ pointerEvents: "none" }}>
+            <div className="whitespace-nowrap rounded-full bg-ink px-2.5 py-1 text-[11.5px] font-medium text-white shadow-md -translate-y-1/2">
+              {m.name}
+              {actionHint ? <span className="ml-1.5 font-normal text-white/70">· {actionHint}</span> : null}
+            </div>
+          </Html>
+        ) : null}
       </group>
     </Billboard>
   );
@@ -196,7 +206,7 @@ function CameraRig({ focus, controls }: { focus: GlobeProps["focus"]; controls: 
   return null;
 }
 
-export default function Globe({ markers, selected, onSelect, focus, overlay, clouds, interactive = true, texture = "4k" }: GlobeProps) {
+export default function Globe({ markers, selected, onSelect, focus, overlay, clouds, interactive = true, texture = "4k", actionHint }: GlobeProps) {
   const controls = useRef<OrbitControlsImpl | null>(null);
   const [hi, setHi] = useState(false);
   const first = useRef(true);
@@ -259,7 +269,7 @@ export default function Globe({ markers, selected, onSelect, focus, overlay, clo
       {cloud ? <GridLayer grid={cloud.f} pixels={cloud.px} radius={1.02} order={4} /> : null}
       <Atmosphere />
       {markers.map((m) => (
-        <MarkerMesh key={m.id} m={m} selected={m.id === selected} onSelect={onSelect} />
+        <MarkerMesh key={m.id} m={m} selected={m.id === selected} onSelect={onSelect} actionHint={actionHint} />
       ))}
       <OrbitControls
         ref={controls}

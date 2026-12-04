@@ -175,6 +175,7 @@ export default function Dashboard() {
             markers={markers}
             selected={selected}
             onSelect={setSelected}
+            actionHint="click to select"
             focus={focus}
             overlay={overlay}
             clouds={C.grid}
