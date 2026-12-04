@@ -29,6 +29,67 @@ from scipy.stats import genextreme, norm
 HERE = Path(__file__).resolve().parent
 
 
+def _ridge(x, y, lams):
+    def std(x):
+        mu, sd = x.mean(0), x.std(0)
+        return mu, np.where(sd > 0, sd, 1.0)
+    mu, sd = std(x)
+    z, yc, n = (x - mu) / sd, y - y.mean(), x.shape[0]
+    best, be = lams[0], np.inf
+    for lam in lams:
+        a = np.linalg.solve(z.T @ z + lam * np.eye(z.shape[1]), z.T)
+        h = np.diag(z @ a) + 1.0 / n
+        e = np.mean(((yc - z @ (a @ yc)) / (1 - h)) ** 2)
+        if e < be - 1e-12:
+            best, be = lam, e
+    b = np.linalg.solve(z.T @ z + best * np.eye(z.shape[1]), z.T @ yc)
+    return lambda xn: y.mean() + ((xn - mu) / sd) @ b
+
+
+def _fx(df, tr):
+    pm = df.pre_mm[tr].mean()
+    pre = np.clip(100 * (df.pre_mm - pm) / pm, -100, 300) if pm > 0 else 0 * df.pre_mm
+    return np.column_stack([df.oni_mam, df.oni_tend, df.dmi_mam, pre]).astype(float)
+
+
+def ridge_forecast(df, prm):
+    ty, lams = prm["target_year"], tuple(prm["lambdas"])
+    df = df.sort_values("year").reset_index(drop=True)
+    need = ["oni_mam", "oni_tend", "dmi_mam", "pre_mm", "jjas_total_mm"]
+    h = df[(df.year >= prm["train_start"]) & (df.year < ty)].dropna(subset=need)
+    h = h.reset_index(drop=True)
+    y = h.jjas_total_mm.to_numpy(float)
+    pm, cm, ob, hits = [], [], [], []
+    for i in range(len(h)):
+        if h.year[i] < prm["test_start"] or i < prm["min_train"]:
+            continue
+        tr = np.arange(len(h)) < i
+        x = _fx(h, tr)
+        p = float(_ridge(x[tr], y[tr], lams)(x[i:i + 1])[0])
+        lo, hi = np.percentile(y[tr], [100 / 3, 200 / 3])
+        def cat(v, lo=lo, hi=hi):
+            return -1 if v < lo else (1 if v > hi else 0)
+        pm.append(p)
+        cm.append(y[tr].mean())
+        ob.append(y[i])
+        hits.append(cat(p) == cat(y[i]))
+    pm, cm, ob = map(np.asarray, (pm, cm, ob))
+    full = pd.concat([h, df[df.year == ty]]).reset_index(drop=True)
+    tr = np.arange(len(full)) < len(h)
+    x = _fx(full, tr)
+    fc = float(_ridge(x[tr], y, lams)(x[-1:])[0])
+    q = (100 - prm["pi_level"]) / 2
+    lo_r, hi_r = np.percentile(ob - pm, [q, 100 - q])
+    b0, b1 = prm["baseline"]
+    jj = df.dropna(subset=["jjas_total_mm"])
+    nrm = jj[(jj.year >= b0) & (jj.year <= b1)].jjas_total_mm.mean()
+    msss = 100 * (1 - np.mean((ob - pm) ** 2) / np.mean((ob - cm) ** 2))
+    return {"forecast_pct": 100 * fc / nrm, "lo_pct": 100 * (fc + lo_r) / nrm,
+            "hi_pct": 100 * (fc + hi_r) / nrm, "msss": msss, "skill_abs": abs(msss),
+            "r": float(np.corrcoef(pm, ob)[0, 1]), "hit_rate": 100 * float(np.mean(hits)),
+            "n_test": len(pm), "forecast_mm": fc, "normal_mm": nrm}
+
+
 # ----------------------------------------------------------------- statistics
 def mann_kendall_sen(y, t, alpha=0.05):
     y, t = np.asarray(y, float), np.asarray(t, float)
@@ -201,6 +262,8 @@ def recompute(claim, df):
         b = df.bias_pct.to_numpy()
         return {"median_bias": np.median(b), "median_r": np.median(df.r),
                 "q25": np.percentile(b, 25), "q75": np.percentile(b, 75)}
+    if name == "ridge_forecast":
+        return ridge_forecast(df, prm)
     raise SystemExit(f"unknown method {name}")
 
 

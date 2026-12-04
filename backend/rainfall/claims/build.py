@@ -19,6 +19,7 @@ import xarray as xr
 
 from rainfall import config, provenance, store
 from rainfall.analysis import climatology, composites, consensus, gev, spi, trend
+from rainfall.analysis import forecast as fcast
 from rainfall.claims.model import (
     AgreementInfo,
     Claim,
@@ -52,6 +53,7 @@ REFS = {
     "onset": "Liebmann et al. (2012)",
     "enso": "NOAA CPC ONI episode definition",
     "perm": "Permutation test (e.g. Good 2005)",
+    "ridge": "Hoerl & Kennard (1970); Murphy (1988) MSE skill score",
 }
 
 
@@ -710,6 +712,89 @@ def station_check() -> Built | None:
     return Built(c, sl, _raw_pointers(["ghcn"]), None)
 
 
+FC_TRAIN_START = 1951
+FC_TEST_START = 1981
+
+
+def seasonal_forecast(region_id: str) -> Built | None:
+    """Ridge-regression JJAS forecast from end-of-May predictors, with walk-forward backtest."""
+    oni = composites.parse_oni(config.DATA_DIR / files.ONI.rel)
+    dmi = composites.parse_dmi(config.DATA_DIR / files.DMI.rel)
+    feat = fcast.build_features(oni, dmi, store.region_series("imd", region_id))
+    jjas, prov = _seasonal("imd", region_id)
+    feat["jjas_mm"] = jjas
+    if CURRENT_YEAR not in feat.index:
+        return None
+    try:
+        res = fcast.walk_forward(feat, CURRENT_YEAR, FC_TRAIN_START, FC_TEST_START)
+    except ValueError:
+        return None
+    nrm = float(jjas.loc[BASE[0]:BASE[1]].mean())
+    obs = feat.loc[CURRENT_YEAR, "jjas_mm"]
+    top = max(res.beta_std, key=lambda k: abs(res.beta_std[k]))
+    skill = 100 * res.msss
+    values = {
+        "region": store.region(region_id)["name"], "year": CURRENT_YEAR,
+        "forecast_pct": _rnd(100 * res.forecast_mm / nrm, 0),
+        "lo_pct": _rnd(100 * res.lo_mm / nrm, 0), "hi_pct": _rnd(100 * res.hi_mm / nrm, 0),
+        "pi_level": fcast.PI_LEVEL,
+        "observed_pct": _rnd(100 * obs / nrm, 0) if np.isfinite(obs) else None,
+        "train_start": FC_TRAIN_START, "train_end": CURRENT_YEAR - 1,
+        "test_start": FC_TEST_START, "test_end": CURRENT_YEAR - 1, "n_test": res.n_test,
+        "msss": _rnd(skill, 1), "skill_abs": _rnd(abs(skill), 1),
+        "skill_verb": "beat" if skill >= 0 else "did worse than",
+        "r": _rnd(res.r, 2), "hit_rate": _rnd(res.hit_rate, 0),
+        "top_predictor": fcast.FEATURE_LABELS[top],
+        "forecast_mm": _rnd(res.forecast_mm, 1), "normal_mm": _rnd(nrm, 1),
+    }
+    outcome = ("The provisional outcome was {observed_pct}% of normal. "
+               if values["observed_pct"] is not None else "")
+    tmpl = ("Using only what was known before June (spring ENSO, its tendency, the Indian Ocean "
+            "Dipole and pre-monsoon rain), a ridge-regression model trained on {train_start}–"
+            "{train_end} forecast {region}'s {year} monsoon at {forecast_pct}% of normal "
+            "({pi_level}% interval {lo_pct}–{hi_pct}%). " + outcome +
+            "Tested year by year on {test_start}–{test_end} with only past data, the model "
+            "{skill_verb} a climatology forecast by {skill_abs}% in squared error (correlation "
+            "{r}; right tercile in {hit_rate}% of years). Its strongest predictor is "
+            "{top_predictor}.")
+    c = _finish(
+        "forecast", region_id, {"model": "ridge", "features": fcast.FEATURES,
+                                "train_start": FC_TRAIN_START, "test_start": FC_TEST_START,
+                                "target_year": CURRENT_YEAR}, ["imd", "oni", "dmi"],
+        statement_template=tmpl, values=values,
+        formats={"forecast_pct": "{:.0f}", "lo_pct": "{:.0f}", "hi_pct": "{:.0f}",
+                 "pi_level": "{}", "observed_pct": "{:.0f}", "train_start": "{}",
+                 "train_end": "{}", "test_start": "{}", "test_end": "{}", "n_test": "{}",
+                 "year": "{}", "msss": "{:+.1f}", "skill_abs": "{:.1f}", "r": "{:.2f}",
+                 "hit_rate": "{:.0f}", "forecast_mm": "{:.1f}", "normal_mm": "{:.1f}"},
+        unit="% of normal",
+        method=Method(name="ridge_forecast",
+                      params={"features": fcast.FEATURES, "lambdas": list(fcast.LAMBDAS),
+                              "lambda_selection": "closed-form leave-one-out on training years",
+                              "train_start": FC_TRAIN_START, "test_start": FC_TEST_START,
+                              "target_year": CURRENT_YEAR, "baseline": list(BASE),
+                              "pi_level": fcast.PI_LEVEL, "min_train": 25,
+                              "chosen_lambda": res.lam,
+                              "beta_std_mm": {k: round(v, 2) for k, v in res.beta_std.items()},
+                              "rmse_model_mm": round(res.rmse_model, 1),
+                              "rmse_climatology_mm": round(res.rmse_clim, 1)},
+                      references=[REFS["ridge"], REFS["enso"], "Saji et al. (1999)"]),
+        sources=[_src_ref("imd", provisional=CURRENT_YEAR in prov), _src_ref("oni"),
+                 _src_ref("dmi")],
+        extent=_region_extent(region_id, f"{FC_TRAIN_START}-03-01", f"{CURRENT_YEAR}-09-30"),
+        provisional=CURRENT_YEAR in prov,
+        caveats=["Statistical forecast from four predictors; not IMD's operational forecast.",
+                 "Interval from the empirical spread of backtest errors.",
+                 "Observed value for the current year is provisional (IMD real-time grids)."],
+        notability=max(res.msss, 0.0) * 4,
+        chart={"type": "forecast", "target_year": CURRENT_YEAR, "lo_mm": res.lo_mm,
+               "hi_mm": res.hi_mm},
+    )
+    sl = res.table.reset_index().rename(columns={"jjas_mm": "jjas_total_mm"})
+    return Built(c, sl, _raw_pointers(["imd"], list(range(FC_TRAIN_START, CURRENT_YEAR + 1)))
+                 + _raw_pointers(["oni", "dmi"]), _mask_frame(region_id, ["imd"]))
+
+
 BUILDERS: list[tuple[str, Callable[[str], Built | None]]] = [
     ("season_status", season_status),
     ("season_rank", season_rank),
@@ -724,6 +809,7 @@ BUILDERS: list[tuple[str, Callable[[str], Built | None]]] = [
     ("iod_neg", lambda r: teleconnection(r, "iod", 1)),
     ("spi", spi_status),
     ("extreme_event", extreme_event),
+    ("forecast", seasonal_forecast),
 ]
 
 

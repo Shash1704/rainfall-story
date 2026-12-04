@@ -465,6 +465,26 @@ export function ClaimChart({ claim }: { claim: Claim }) {
       return <ReturnChart rows={rows} c={claim} />;
     case "stations":
       return <Stations rows={rows} />;
+    case "forecast": {
+      // walk-forward backtest years + the forecast year: observed vs predicted before June
+      const bt = rows.filter((r) => num(r.predicted_mm) !== null);
+      return (
+        <div>
+          <Lines
+            label="Observed monsoon total vs the model's pre-June forecast, by year"
+            unit="mm"
+            refLine={num(claim.values.normal_mm) ?? undefined}
+            series={[
+              { key: "obs", label: "Observed", color: STRONG, pts: bt.map((r) => ({ x: Number(r.year), y: num(r.jjas_total_mm) })) },
+              { key: "pred", label: "Forecast (made before June)", color: SOURCE_COLOR.imd, pts: bt.map((r) => ({ x: Number(r.year), y: num(r.predicted_mm) })) },
+            ]}
+          />
+          <div className="mt-1 text-[12px] text-ink-soft">
+            Each blue point was predicted using only earlier years. Last point = {claim.formatted.year} forecast ({claim.formatted.pi_level}% interval {claim.formatted.lo_pct}–{claim.formatted.hi_pct}% of normal).
+          </div>
+        </div>
+      );
+    }
     default:
       return null;
   }

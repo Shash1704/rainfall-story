@@ -25,6 +25,7 @@ HEADINGS = {
     "iod_composite": "The Indian Ocean connection",
     "spi": "Drought or surplus?",
     "station_check": "How we know: checking against rain gauges",
+    "forecast": "Could we have seen it coming?",
 }
 
 BIG_NUMBER = {
@@ -38,6 +39,7 @@ BIG_NUMBER = {
     "iod_composite": ("diff", "percentage points vs neutral"),
     "spi": ("spi", "SPI"),
     "station_check": ("median_bias", "% median bias vs gauges"),
+    "forecast": ("forecast_pct", "% of normal, forecast before June"),
 }
 
 MAX_CHAPTERS = 7
@@ -106,7 +108,10 @@ def build_story(region_id: str, claims: list[Claim]) -> dict[str, Any] | None:
     ranked = sorted(((max(v, key=lambda c: c.notability), f) for f, v in fams.items()),
                     key=lambda t: -t[0].notability)
     # The long view is always told (a null trend is a finding), right after the opening.
-    ranked = [t for t in ranked if t[1] == "trend"] + [t for t in ranked if t[1] != "trend"]
+    # The forecast is always told too: "could we have predicted it?" (skill or no skill).
+    first = ("trend", "forecast")
+    ranked = [t for f in first for t in ranked if t[1] == f] + [
+        t for t in ranked if t[1] not in first]
     for lead, fam in ranked[: MAX_CHAPTERS - 2]:
         extra = [c for c in fams[fam] if c.id != lead.id and c.notability >= 0.5 * lead.notability]
         chapters.append(_chapter(fam, [lead] + extra[:1], region))

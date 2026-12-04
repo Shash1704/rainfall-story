@@ -84,6 +84,16 @@ This is first-order conservative remapping, the same scheme as ESMF/xESMF "conse
 - **Score** = round(100 · category agreement · (1 − min(CV, 1))). Category agreement is the share of sources in the modal category; CV is the coefficient of variation of the sources' totals.
 - **Labels:** ≥ 75 strong, 50–74 moderate, < 50 sources disagree. A score needs at least two sources.
 
+## Seasonal forecast (`analysis/forecast.py`)
+
+- **Question:** could this season have been predicted before it started? The target is the region's JJAS total from IMD.
+- **Predictors** (all known by the end of May): ONI for Mar–May (ENSO state), ONI Mar–May minus Dec–Feb (ENSO *tendency*), the Mar–May mean DMI (IOD) and Mar–May rainfall as a % departure from the training mean.
+- **Model:** ridge regression on standardised predictors. The penalty is picked from a fixed grid by closed-form leave-one-out error, using training years only. It is numpy only, so `reproduce.py` refits it from `slice.csv`.
+- **Walk-forward backtest, 1981–2025:** each year is predicted by a model fitted only on the years before it (from 1951). The comparison is a climatology forecast: the mean of those same earlier years. Scores: MSE skill score = 1 − MSE_model / MSE_climatology, correlation, and tercile hit rate (33% = chance).
+- **The current year:** fitted on 1951–2025 and applied to 2026's pre-June predictors. The 80% interval comes from the 10th–90th percentile of backtest errors. The provisional outcome is shown alongside it.
+- **Result for All-India:** about 17% lower squared error than climatology, and the strongest predictor is ENSO tendency (a developing El Niño means less rain). Most single states show little or no skill. The story says so rather than hiding it.
+- **Not** IMD's operational forecast.
+
 ## Teleconnections (`analysis/composites.py`)
 
 - **ENSO:** a year counts as El Niño or La Niña if its JAS ONI falls in a NOAA CPC episode, meaning at least five consecutive overlapping seasons at ±0.5 °C.
