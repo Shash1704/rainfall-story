@@ -1,5 +1,7 @@
 # Rainfall Story
 
+**Live demo:** https://andrea-elsewhere-sandwich-minnesota.trycloudflare.com · start with the story at [`/story/india`](https://andrea-elsewhere-sandwich-minnesota.trycloudflare.com/story/india). This is a temporary tunnel to the demo machine, so it is up only while that machine runs the app.
+
 **Climate and rainfall pattern analysis with visual storytelling.** The app focuses on India and the South Asian monsoon, and the architecture works for any region. Every number on screen comes from a named dataset that the backend downloaded or computed. Each number is a *claim* you can open, check against its source and method, and reproduce from a zip file.
 
 | Page | What it shows |
