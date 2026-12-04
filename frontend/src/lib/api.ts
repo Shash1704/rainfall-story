@@ -103,22 +103,39 @@ export function getBinary(url: string): Promise<ArrayBuffer> {
 
 export type Loadable<T> = { data: T | undefined; error: Error | undefined; loading: boolean };
 
-/** Fetch JSON when `url` changes. `null` url = don't fetch. */
-export function useApi<T>(url: string | null): Loadable<T> {
+const settled = new Map<string, unknown>(); // url -> JSON already received (sync cache hits)
+
+/** Warm the JSON cache for a URL the user is likely to open next. */
+export function prefetchJSON(url: string): void {
+  getJSON(url).then((j) => settled.set(url, j), () => {});
+}
+
+/** Fetch JSON when `url` changes. `null` url = don't fetch. A URL already received is
+ *  returned in the same render. With `keepPrevious`, the last data stays while the next URL
+ *  loads (`loading` is true), so cards don't blank out between selections. */
+export function useApi<T>(url: string | null, keepPrevious = false): Loadable<T> {
+  // `res` is the last settled response (any url); it doubles as "previous" for keepPrevious.
   const [res, setRes] = useState<{ url: string; data?: T; error?: Error } | null>(null);
+  const hit = url !== null && settled.has(url);
+  if (hit && res?.url !== url) setRes({ url: url!, data: settled.get(url!) as T });
   useEffect(() => {
-    if (!url) return;
+    if (!url || settled.has(url)) return;
     let live = true;
     getJSON<T>(url).then(
-      (data) => live && setRes({ url, data }),
+      (data) => {
+        settled.set(url, data);
+        if (live) setRes({ url, data });
+      },
       (error: Error) => live && setRes({ url, error }),
     );
     return () => {
       live = false;
     };
   }, [url]);
-  const cur = res && res.url === url ? res : null;
-  return { data: cur?.data, error: cur?.error, loading: !!url && !cur };
+  if (hit) return { data: settled.get(url!) as T, error: undefined, loading: false };
+  if (res && res.url === url) return { data: res.data, error: res.error, loading: false };
+  if (keepPrevious && url && res?.data !== undefined) return { data: res.data, error: undefined, loading: true };
+  return { data: undefined, error: undefined, loading: !!url };
 }
 
 /** Poll a job endpoint until complete/failed. */

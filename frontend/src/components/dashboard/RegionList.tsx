@@ -1,10 +1,10 @@
 "use client";
 
 import clsx from "clsx";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { RangeTrack } from "@/components/charts/RangeTrack";
 import { PillTabs, Skeleton, SourceUnavailableNote, StatusDot } from "@/components/ui/primitives";
-import { apiUrl, useApi } from "@/lib/api";
+import { apiUrl, prefetchJSON, useApi } from "@/lib/api";
 import { CATEGORY_COLOR } from "@/lib/colors";
 import type { Claim, Region } from "@/lib/types";
 
@@ -99,6 +99,7 @@ export function RegionList({
   tab,
   onTab,
   highlight,
+  onPrefetch,
 }: {
   regions: Region[] | undefined;
   selected: string;
@@ -106,8 +107,14 @@ export function RegionList({
   tab: Tab;
   onTab: (t: Tab) => void;
   highlight?: string[] | null;
+  onPrefetch?: (id: string) => void;
 }) {
   const [all, setAll] = useState(false);
+  // The other lenses are small lists: fetch them shortly after load so switching tabs is instant.
+  useEffect(() => {
+    const t = window.setTimeout(() => Object.values(KIND).forEach((k) => prefetchJSON(apiUrl("/claims", { kind: k }))), 1200);
+    return () => window.clearTimeout(t);
+  }, []);
   const claims = useApi<{ claims: Claim[] }>(tab === "overview" ? null : apiUrl("/claims", { kind: KIND[tab] }));
   const rows = useMemo(() => {
     if (!regions) return [];
@@ -131,6 +138,8 @@ export function RegionList({
               <li key={r.id}>
                 <button
                   onClick={() => onSelect(r.id)}
+                  onPointerEnter={() => onPrefetch?.(r.id)}
+                  onFocus={() => onPrefetch?.(r.id)}
                   aria-current={r.id === selected ? "true" : undefined}
                   className={clsx(
                     "w-full rounded-[12px] px-2.5 py-2 text-left transition-colors",

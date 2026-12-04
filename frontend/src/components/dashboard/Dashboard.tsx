@@ -13,15 +13,16 @@ import { IndiaMap } from "@/components/map/IndiaMap";
 import { IconNav } from "@/components/ui/IconNav";
 import { IconDatabase, IconExport, IconFilter, IconFunction, IconPlus } from "@/components/ui/icons";
 import { Badge, Button, Chip, GlassCard, PillTabs, Skeleton, SourceUnavailableNote } from "@/components/ui/primitives";
-import { apiUrl, useApi } from "@/lib/api";
+import { apiUrl, prefetchJSON, useApi } from "@/lib/api";
 import { AGREEMENT, CATEGORY_COLOR, DEPARTURE, divergingRampFor, sequentialRamp, type Ramp } from "@/lib/colors";
 import { useIdle } from "@/lib/useIdle";
-import { useLayer } from "@/lib/useLayer";
+import { prefetchLayer, useLayer } from "@/lib/useLayer";
 import type { Dashboard as DashboardT, Region } from "@/lib/types";
 import { CategoryCard, MetricCard, TrendCard } from "./LeftCards";
 import { RegionList, type Tab } from "./RegionList";
 
-const Globe = dynamic(() => import("@/components/globe/Globe"), {
+const loadGlobe = () => import("@/components/globe/Globe");
+const Globe = dynamic(loadGlobe, {
   ssr: false,
   loading: () => <div className="absolute inset-0 grid place-items-center text-sm text-ink-faint">Loading globe…</div>,
 });
@@ -109,6 +110,10 @@ export default function Dashboard() {
   const [isWide, setWide] = useState(true);
   // Mount the WebGL globe once the page is idle, so hydration and GL start-up are separate tasks.
   const glReady = useIdle();
+  // Download the globe's code (three.js) straight away; it is mounted once the page is idle.
+  useEffect(() => {
+    void loadGlobe();
+  }, []);
   useEffect(() => {
     const m = window.matchMedia("(min-width: 1024px)");
     const f = () => setWide(m.matches);
@@ -118,13 +123,13 @@ export default function Dashboard() {
   }, []);
 
   const regions = useApi<{ regions: Region[] }>(apiUrl("/regions"));
-  const dash = useApi<DashboardT>(apiUrl(`/dashboard/${selected}`));
+  const dash = useApi<DashboardT>(apiUrl(`/dashboard/${selected}`), true);
   const timeline = useApi<Timeline>(apiUrl("/timeline"));
   const health = useApi<Health>(apiUrl("/health"));
   const year = timeline.data?.current_year ?? null;
   const gpcpLast = timeline.data?.sources.gpcp?.last ?? null;
   const spec = year ? layerSpec(layer, source, year) : null;
-  const L = useLayer(spec?.name ?? null, spec?.params ?? {});
+  const L = useLayer(spec?.name ?? null, spec?.params ?? {}, true);
   const C = useLayer(clouds && gpcpLast && view === "globe" ? "gpcp_precip" : null, gpcpLast ? { month: gpcpLast } : {});
   const boundaries = useApi<FC>(view === "map" ? apiUrl("/boundaries") : null);
   const heat = useApi<HeatgridT>(view === "heatgrid" ? apiUrl(`/heatgrid/${selected}`, { start: 1951 }) : null);
@@ -150,6 +155,14 @@ export default function Dashboard() {
   const headline = dash.data?.metric.claim;
 
   const overlay = L.grid ? { grid: L.grid, ramp, opacity: 0.88 } : null;
+  // After first paint, warm what the next clicks need: every source's departure layer and
+  // the heat grid / boundaries for the other views.
+  useEffect(() => {
+    if (!glReady || !year) return;
+    for (const s of SOURCES) prefetchLayer("season_departure", { source: s.id, year });
+    prefetchJSON(apiUrl("/boundaries"));
+    prefetchJSON(apiUrl(`/heatgrid/${selected}`, { start: 1951 }));
+  }, [glReady, year, selected]);
 
   return (
     <main id="main" className="relative h-dvh w-full overflow-hidden max-lg:flex max-lg:h-auto max-lg:min-h-dvh max-lg:flex-col">
@@ -220,7 +233,8 @@ export default function Dashboard() {
               <button className="font-medium underline" onClick={() => setHighlight(null)}>Clear</button>
             </div>
           ) : null}
-          <RegionList regions={regionList} selected={selected} onSelect={setSelected} tab={tab} onTab={setTab} highlight={highlight} />
+          <RegionList
+            onPrefetch={(id) => prefetchJSON(apiUrl(`/dashboard/${id}`))} regions={regionList} selected={selected} onSelect={setSelected} tab={tab} onTab={setTab} highlight={highlight} />
           {regions.error ? <SourceUnavailableNote error={regions.error} /> : null}
         </GlassCard>
       </div>

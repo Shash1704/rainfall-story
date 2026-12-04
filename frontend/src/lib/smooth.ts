@@ -162,3 +162,28 @@ export function fieldRGBA(f: Field, ramp: Ramp, alpha: (v: number, cover: number
     }
   return px;
 }
+
+const rampKey = (r: Ramp) => `${r.stops.join(",")}|${r.colors.join(",")}`;
+const pixelCache = new WeakMap<Grid, Map<string, { f: Field; px: Uint8ClampedArray<ArrayBuffer> }>>();
+
+/** Smoothed field + RGBA pixels for a layer, cached per (grid, ramp, style), so a re-render or a
+ *  return to an earlier layer never recolours ~280k pixels again. */
+export function layerPixels(
+  g: Grid,
+  ramp: Ramp,
+  style: string,
+  alpha: (v: number, cover: number) => number,
+  opts: { factor?: number; sigma?: number; northUp?: boolean } = {},
+): { f: Field; px: Uint8ClampedArray<ArrayBuffer> } {
+  const { factor = 4, sigma = 1.1, northUp = false } = opts;
+  const key = `${rampKey(ramp)}|${style}|${factor}|${sigma}|${northUp}`;
+  let m = pixelCache.get(g);
+  if (!m) pixelCache.set(g, (m = new Map()));
+  let hit = m.get(key);
+  if (!hit) {
+    const f = smoothGrid(g, factor, sigma);
+    hit = { f, px: fieldRGBA(f, ramp, alpha, northUp) };
+    m.set(key, hit);
+  }
+  return hit;
+}

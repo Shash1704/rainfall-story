@@ -13,10 +13,11 @@ import { Badge, GlassCard, ProvisionalBadge, Skeleton, SourceUnavailableNote } f
 import { apiUrl, useApi } from "@/lib/api";
 import { AGREEMENT, CATEGORY_COLOR, DEPARTURE, divergingRampFor, sequentialRamp, type Ramp } from "@/lib/colors";
 import { useIdle } from "@/lib/useIdle";
-import { useLayer } from "@/lib/useLayer";
+import { prefetchLayer, useLayer } from "@/lib/useLayer";
 import type { Region, Story as StoryT } from "@/lib/types";
 
-const Globe = dynamic(() => import("@/components/globe/Globe"), { ssr: false });
+const loadGlobe = () => import("@/components/globe/Globe");
+const Globe = dynamic(loadGlobe, { ssr: false });
 
 function layerFor(kind: string, claim: StoryT["claims"][string] | undefined, year: number): { name: string; params: Record<string, string | number>; ramp: (s?: { p02: number | null; p98: number | null }) => Ramp; label: string } | null {
   switch (kind) {
@@ -53,10 +54,21 @@ export default function Story({ initial = null }: { initial?: StoryT | null }) {
   const lead = ch ? s?.claims[ch.big_number.claim_id] : undefined;
   const year = Number(s?.claims[s.title_claim_ids[0]]?.values.season_year ?? 0);
   const spec = ch && year ? layerFor(ch.kind, lead, year) : null;
-  const L = useLayer(spec?.name ?? null, spec?.params ?? {});
+  const L = useLayer(spec?.name ?? null, spec?.params ?? {}, true);
   // Start the WebGL globe (and its large chunk) only after the story text is on screen.
   const idle = useIdle();
   const glReady = idle && !!s;
+  useEffect(() => {
+    void loadGlobe();
+  }, []);
+  // Warm every chapter's map layer once the page is idle, so scrolling never waits on the network.
+  useEffect(() => {
+    if (!idle || !s || !year) return;
+    for (const c of s.chapters) {
+      const sp = layerFor(c.kind, s.claims[c.big_number.claim_id], year);
+      if (sp) prefetchLayer(sp.name, sp.params);
+    }
+  }, [idle, s, year]);
 
   useEffect(() => {
     if (!s) return;

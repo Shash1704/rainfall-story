@@ -10,7 +10,7 @@ import type { Daily, Dashboard } from "@/lib/types";
 
 export function MetricCard({ d }: { d: Dashboard | undefined }) {
   const c = d?.metric.claim;
-  const daily = useApi<Daily>(d ? apiUrl(`/daily/${d.region.id}`) : null);
+  const daily = useApi<Daily>(d ? apiUrl(`/daily/${d.region.id}`) : null, true);
   const season = daily.data
     ? (() => {
         const idx = daily.data.dates.map((x, i) => [x, i] as const).filter(([x]) => x >= `${x.slice(0, 4)}-06-01` && x <= `${x.slice(0, 4)}-09-30`).map(([, i]) => i);

@@ -7,7 +7,7 @@ import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import type { Grid } from "@/lib/grid";
 import { RAIN_ALPHA, type Ramp } from "@/lib/colors";
-import { edgeAlpha, fieldRGBA, intensity, smoothGrid } from "@/lib/smooth";
+import { edgeAlpha, intensity, layerPixels } from "@/lib/smooth";
 
 const D2R = Math.PI / 180;
 type OrbitControlsImpl = React.ComponentRef<typeof OrbitControls>;
@@ -209,22 +209,22 @@ export default function Globe({ markers, selected, onSelect, focus, overlay, clo
     return () => window.clearTimeout(t);
   }, [focus.lat, focus.lon, focus.zoom]);
   // Smoothed for display. Near-normal values fade towards the relief; strong anomalies tint it.
+  // Cached per (grid, ramp, opacity): callers may pass a fresh `overlay` object every render.
+  const oGrid = overlay?.grid ?? null;
+  const oRamp = overlay?.ramp ?? null;
+  const oMax = overlay?.opacity ?? 0.9;
+  const oRampKey = oRamp ? `${oRamp.stops.join(",")}|${oRamp.colors.join(",")}` : "";
   const over = useMemo(() => {
-    if (!overlay) return null;
-    const f = smoothGrid(overlay.grid, 4, 1.1);
-    const max = overlay.opacity ?? 0.9;
-    const px = fieldRGBA(f, overlay.ramp, (v, c) => edgeAlpha(c) * max * (0.5 + 0.5 * intensity(overlay.ramp, v) ** 0.7));
-    return { f, px };
-  }, [overlay]);
+    if (!oGrid || !oRamp) return null;
+    return layerPixels(oGrid, oRamp, `globe:${oMax}`, (v, c) => edgeAlpha(c) * oMax * (0.5 + 0.5 * intensity(oRamp, v) ** 0.7), { sigma: 1.1 });
+  }, [oGrid, oRampKey, oMax]); // eslint-disable-line react-hooks/exhaustive-deps
   const cloud = useMemo(() => {
     if (!clouds) return null;
-    const f = smoothGrid(clouds, 4, 1.2);
     const ramp: Ramp = { stops: [0, 1], colors: ["#ffffff", "#ffffff"] };
-    const px = fieldRGBA(f, ramp, (v) => {
+    return layerPixels(clouds, ramp, "clouds", (v) => {
       const t = Math.min(1, Math.max(0, (v - RAIN_ALPHA.lo) / (RAIN_ALPHA.hi - RAIN_ALPHA.lo)));
       return t ** 1.2 * 0.6;
-    });
-    return { f, px };
+    }, { sigma: 1.2 });
   }, [clouds]);
   const start = useMemo(() => toXYZ(focus.lat, focus.lon, focus.zoom ?? 3.3), []); // eslint-disable-line react-hooks/exhaustive-deps
   return (

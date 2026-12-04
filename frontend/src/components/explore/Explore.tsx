@@ -7,10 +7,10 @@ import { IndiaMap, type Boundaries } from "@/components/map/IndiaMap";
 import { PageShell } from "@/components/pages/PageShell";
 import { IconPause, IconPlay, IconTable } from "@/components/ui/icons";
 import { Badge, Button, CardHeader, GlassCard, PillTabs, ProvisionalBadge, Skeleton, SourceUnavailableNote } from "@/components/ui/primitives";
-import { apiUrl, useApi } from "@/lib/api";
+import { apiUrl, prefetchJSON, useApi } from "@/lib/api";
 import { DEPARTURE } from "@/lib/colors";
 import { fmt, monthYearLabel, signed } from "@/lib/format";
-import { useLayer } from "@/lib/useLayer";
+import { prefetchLayer, useLayer } from "@/lib/useLayer";
 
 type Timeline = {
   sources: Record<string, { label: string; first: string; last: string; provisional_months: string[]; per_cell: boolean }>;
@@ -154,6 +154,19 @@ export function Explore() {
     }, reduce ? 2500 : 1200);
     return () => window.clearInterval(t);
   }, [playing, months.length, reduce, defaultIdx]);
+  // Warm the next few months for both panels (and the table), so Play and → never wait.
+  useEffect(() => {
+    if (!tl.data) return;
+    for (let k = 1; k <= (playing ? 4 : 2); k++) {
+      const m = months[i + k];
+      if (!m) break;
+      for (const src of [a, b]) {
+        const r = tl.data.sources[src];
+        if (r && m >= r.first && m <= r.last) prefetchLayer("month_departure", { source: src, month: m });
+      }
+      if (k === 1) prefetchJSON(apiUrl("/month-table", { month: m }));
+    }
+  }, [i, a, b, playing, months, tl.data]);
   const labels = useMemo(() => Object.fromEntries(Object.entries(tl.data?.sources ?? {}).map(([k, v]) => [k, v.label])), [tl.data]);
 
   return (
