@@ -17,6 +17,14 @@ async function getStory(region: string): Promise<StoryT | null> {
   }
 }
 
+/** Static snapshot: pre-render every region's story; live server: pre-render India only. */
+export async function generateStaticParams(): Promise<{ region: string }[]> {
+  if (process.env.NEXT_PUBLIC_STATIC !== "1") return [{ region: "india" }];
+  const r = await fetch(`${API}/api/regions`);
+  const j = (await r.json()) as { regions: { id: string }[] };
+  return j.regions.map((x) => ({ region: x.id }));
+}
+
 async function ServerStory({ params }: { params: Promise<{ region: string }> }) {
   const { region } = await params;
   return <Story initial={await getStory(region)} />;

@@ -1,10 +1,14 @@
 import type { NextConfig } from "next";
 
 const API = process.env.RAINFALL_API_URL ?? "http://127.0.0.1:8000";
+// NEXT_PUBLIC_STATIC=1: export a static snapshot (GitHub Pages) that reads pre-saved API files.
+const STATIC = process.env.NEXT_PUBLIC_STATIC === "1";
 
 const nextConfig: NextConfig = {
-  cacheComponents: true,
-  partialPrefetching: true,
+  ...(STATIC
+    ? { output: "export" as const, distDir: ".next-static", basePath: process.env.NEXT_PUBLIC_BASE_PATH ?? "", trailingSlash: true,
+        images: { unoptimized: true } }
+    : { cacheComponents: true, partialPrefetching: true }),
   turbopack: {
     rules: {
       "*.css": {
@@ -14,9 +18,13 @@ const nextConfig: NextConfig = {
     },
   },
   // The browser talks to one origin; Next proxies /api/* to the FastAPI backend.
-  async rewrites() {
-    return [{ source: "/api/:path*", destination: `${API}/api/:path*` }];
-  },
+  ...(STATIC
+    ? {}
+    : {
+        async rewrites() {
+          return [{ source: "/api/:path*", destination: `${API}/api/:path*` }];
+        },
+      }),
 };
 
 export default nextConfig;

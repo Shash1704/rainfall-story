@@ -7,7 +7,7 @@ import { SourceChip } from "@/components/claims/ClaimDrawer";
 import { IconNav } from "@/components/ui/IconNav";
 import { IconPin } from "@/components/ui/icons";
 import { Badge, Button, CardHeader, Chip, GlassCard, ProvisionalBadge, Skeleton, SourceUnavailableNote } from "@/components/ui/primitives";
-import { apiUrl, pollJob, SourceUnavailable } from "@/lib/api";
+import { apiUrl, pollJob, SourceUnavailable, STATIC, snapError } from "@/lib/api";
 import type { Claim } from "@/lib/types";
 
 // Input presets only (place coordinates); every number shown comes from the API's claims.
@@ -52,8 +52,12 @@ export default function Location() {
     try {
       const r = await fetch(apiUrl("/location", { lat: la, lon: lo }));
       if (r.status === 503) throw new SourceUnavailable("location", "source unavailable");
+      if (STATIC && r.status === 404)
+        throw new Error("This snapshot only has the preset places. Searching any point needs the live server (see the README).");
       if (!r.ok) throw new Error(`${r.status}`);
       const j = await r.json();
+      const se = STATIC ? snapError(j) : null;
+      if (se) throw se;
       if (j.status === "complete") return setState({ loading: false, result: j.result });
       setState({ loading: true, note: "Outside the IMD grid: fetching MERRA-2 daily (NASA POWER) and GPCP…" });
       const res = await pollJob<Result>(j.job_id);

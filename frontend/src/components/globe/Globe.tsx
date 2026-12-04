@@ -1,5 +1,6 @@
 "use client";
 
+import { BASE_PATH } from "@/lib/api";
 import { Billboard, Circle, OrbitControls, Ring, useTexture } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
@@ -39,7 +40,7 @@ export type GlobeProps = {
 };
 
 function Earth({ texture }: { texture: "4k" | "2k" }) {
-  const map = useTexture(`/textures/earth_${texture}.jpg`, (t) => {
+  const map = useTexture(`${BASE_PATH}/textures/earth_${texture}.jpg`, (t) => {
     const tex = Array.isArray(t) ? t[0] : t;
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = 8;
