@@ -479,7 +479,7 @@ export function ClaimChart({ claim }: { claim: Claim }) {
               { key: "pred", label: "Forecast (made before June)", color: SOURCE_COLOR.imd, pts: bt.map((r) => ({ x: Number(r.year), y: num(r.predicted_mm) })) },
             ]}
           />
-          <div className="mt-1 text-[12px] text-ink-soft">
+          <div className="mt-7 text-[12px] text-ink-soft">
             Each blue point was predicted using only earlier years. Last point = {claim.formatted.year} forecast ({claim.formatted.pi_level}% interval {claim.formatted.lo_pct}–{claim.formatted.hi_pct}% of normal).
           </div>
         </div>
