@@ -1,6 +1,8 @@
 # Rainfall Story
 
-**Live demo:** https://andrea-elsewhere-sandwich-minnesota.trycloudflare.com · start with the story at [`/story/india`](https://andrea-elsewhere-sandwich-minnesota.trycloudflare.com/story/india). This is a temporary tunnel to the demo machine, so it is up only while that machine runs the app.
+**Live demo:** https://shash1704.github.io/rainfall-story/ · start with the story at [`/story/india`](https://shash1704.github.io/rainfall-story/story/india/).
+
+This is a static snapshot on GitHub Pages. Every page and API response was pre-saved from the real backend by `frontend/scripts/build-static.sh`. Two features need the live server: `/location` covers only the preset places, not any point on Earth, and reproduce zips are the pre-built ones. To use them, run the app locally (below).
 
 **Climate and rainfall pattern analysis with visual storytelling.** The app focuses on India and the South Asian monsoon, and the architecture works for any region. Every number on screen comes from a named dataset that the backend downloaded or computed. Each number is a *claim* you can open, check against its source and method, and reproduce from a zip file.
 
