@@ -1,0 +1,6 @@
+:HL["/rainfall-story/_next/static/chunks/3w5bv18kmcucx.css","style"]
+:HL["/rainfall-story/_next/static/media/039a3d8e5305e63e-s.p.10pix_b6fy49j.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+3:[["children",{"s":"__PAGE__","h":160}]]
+2:[["children",{"s":{"n":"region","t":"d","k":"chandigarh","s":[]},"h":96,"c":"$Q3"}]]
+1:[["children",{"s":"story","h":96,"c":"$Q2"}]]
+0:{"b":"Ji4vedYwUiorfQ7nnmjff","t":{"t":{"s":"","h":80,"c":"$Q1"}}}

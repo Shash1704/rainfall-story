@@ -1,0 +1,33 @@
+1:"$Sreact.fragment"
+2:"/rainfall-story/_next/static/chunks/1-hy9o5u94bhl.js"
+3:"/rainfall-story/_next/static/chunks/07l_8e4bz72k6.js"
+4:"ClaimDrawerProvider"
+5:I[54479,["$2","$3"],"$4"]
+6:I[14335,["$2","$3"],"default"]
+7:I[71016,["$2","$3"],"default"]
+e:"/rainfall-story/_next/static/chunks/3b2xbkbawnn1c.js"
+f:I[43691,["$2","$3","$e"],"IconNav"]
+10:I[33903,["$2","$3","$e"],"Badge"]
+11:I[76317,["$2","$3","$e"],"default"]
+12:I[24173,["$2","$3"],"OutletBoundary"]
+13:"$Sreact.suspense"
+16:"ViewportBoundary"
+17:I[24173,["$2","$3"],"$16"]
+18:"MetadataBoundary"
+19:I[24173,["$2","$3"],"$18"]
+1a:I[6902,["$2","$3"],"IconMark"]
+:HL["/rainfall-story/_next/static/chunks/3w5bv18kmcucx.css","style"]
+9:X
+c:X
+c:C
+d:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$1","c",{"children":[["$","main",null,{"id":"main","className":"mx-auto px-5 pb-16 pt-5 max-w-[1100px]","children":[["$","div",null,{"className":"mb-6 flex flex-wrap items-center justify-between gap-3","children":[["$","$Lf",null,{"className":"w-[340px]"}],["$","$L10",null,{"tone":"dark","children":"Provenance"}]]}],["$","h1",null,{"className":"text-[34px] font-semibold tracking-tight","children":"Data sources"}],["$","div",null,{"className":"mt-1 max-w-3xl text-[14.5px] leading-relaxed text-ink-soft","children":"Every dataset the app reads, with its version, licence, citation and the files we actually fetched (counts come from our download manifests, each file with a SHA-256)."}],["$","div",null,{"className":"mt-6","children":["$","$L11",null,{}]}]]}],[["$","script","script-0",{"src":"/rainfall-story/_next/static/chunks/3b2xbkbawnn1c.js","async":true}]],["$","$L12",null,{"children":["$","$13",null,{"name":"Next.MetadataOutlet","children":"$@14"}]}]]}],"p":"$@15","v":null,"s":"$9"}}]]
+a:[["children",{"s":"sources","h":96,"d":{"r":["$","$1","c",{"children":[null,["$","$L6",null,{"parallelRouterKey":"children","template":["$","$L7",null,{}]}]]}],"p":"$@b","v":"$c","s":"$9"},"c":"$Qd"}]]
+0:{"t":{"t":{"s":"","h":80,"d":{"r":["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/rainfall-story/_next/static/chunks/3w5bv18kmcucx.css","precedence":"next"}],["$","script","script-0",{"src":"/rainfall-story/_next/static/chunks/1-hy9o5u94bhl.js","async":true}],["$","script","script-1",{"src":"/rainfall-story/_next/static/chunks/07l_8e4bz72k6.js","async":true}]],["$","html",null,{"lang":"en","className":"amIjlW_variable h-full antialiased","children":["$","body",null,{"className":"min-h-full","children":[["$","a",null,{"href":"#main","className":"sr-only-focusable glass fixed left-3 top-3 z-50 px-3 py-2 text-sm","children":"Skip to content"}],["$","$L5",null,{"children":["$","$L6",null,{"parallelRouterKey":"children","template":["$","$L7",null,{}],"notFound":[[["$","title",null,{"children":"404: This page could not be found."}],["$","div",null,{"style":{"fontFamily":"system-ui,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif,\"Apple Color Emoji\",\"Segoe UI Emoji\"","height":"100vh","textAlign":"center","display":"flex","flexDirection":"column","alignItems":"center","justifyContent":"center"},"children":["$","div",null,{"children":[["$","style",null,{"dangerouslySetInnerHTML":{"__html":"body{color:#000;background:#fff;margin:0}.next-error-h1{border-right:1px solid rgba(0,0,0,.3)}@media (prefers-color-scheme:dark){body{color:#fff;background:#000}.next-error-h1{border-right:1px solid rgba(255,255,255,.3)}}"}}],["$","h1",null,{"className":"next-error-h1","style":{"display":"inline-block","margin":"0 20px 0 0","padding":"0 23px 0 0","fontSize":24,"fontWeight":500,"verticalAlign":"top","lineHeight":"49px"},"children":404}],["$","div",null,{"style":{"display":"inline-block"},"children":["$","h2",null,{"style":{"fontSize":14,"fontWeight":400,"lineHeight":"49px","margin":0},"children":"This page could not be found."}]}]]}]}]],[]]}]}]]}]}]]}],"p":"$@8","v":null,"s":"$9"},"c":"$Qa"},"h":{"r":["$","$1","h",{"children":[null,["$","$L17",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}],["$","meta","2",{"name":"theme-color","content":"#d5dee3"}]]}],["$","$L19",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$13",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"Sources · Rainfall Story"}],["$","meta","1",{"name":"description","content":"Rainfall and monsoon patterns told only with traceable numbers: every figure links to its dataset, method and a reproducible script."}],["$","link","2",{"rel":"icon","href":"/rainfall-story/favicon.ico?favicon.117ezoe8m31dk.ico","sizes":"48x48","type":"image/x-icon"}],["$","$L1a","3",{}]]}]}],null]}],["$","meta",null,{"name":"next-size-adjust","content":""}]]}],"p":"$@1b","v":null,"s":"$9"}},"u":"$@1c","b":"Ji4vedYwUiorfQ7nnmjff"}
+14:null
+9:300
+1c:true
+9:C
+b:"$undefined"
+8:"$undefined"
+1b:"$undefined"
+15:"$undefined"
